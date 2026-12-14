@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  if(typeof LifeData==='undefined'||typeof Episodes==='undefined'||typeof Life==='undefined'||
+  if(typeof Journey==='undefined'||typeof Theater==='undefined'||typeof Festival==='undefined'||typeof LifeData==='undefined'||typeof Episodes==='undefined'||typeof Life==='undefined'||
     typeof World==='undefined'||typeof Art==='undefined'||typeof LifePads==='undefined'){
     const target=document.getElementById('app');
     target.innerHTML='<div class="veil"><section class="panel"><h2>読み込みが途中で止まりました</h2><p>ゲームのデータをもう一度読み込みます。</p><button class="primary">再読み込み</button></section></div>';
@@ -10,11 +10,13 @@
   const $=id=>document.getElementById(id),D=LifeData,L=Life,icon=World.icon;
   const root=$('app'),world=$('world'),tools=$('tools'),modal=$('modal');
   const params=new URLSearchParams(location.search),demo=$('demo');
-  const key='life-journey-v5',esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const key='life-journey-v6',esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const fmt=L.money,who=()=>L.player(s);
-  let observing=false,rapid=false;
+  let fireworksAt=null;
+  let observing=false,rapid=false,movie=null,mini=null,finale=false;
+  const festivalOn=()=>s?.card?.mini&&!observing&&s.card.mini.ids.some(i=>!s.players[i].cpu);
   const ceremony=()=>s?.card?.test?.kind==='honor'||!!s?.card?.honor;
-  const automatic=()=>s&&s.phase!=='results'&&(ceremony()?observing:who().cpu);
+  const automatic=()=>s&&!movie&&!finale&&!festivalOn()&&s.phase!=='results'&&(ceremony()?observing:who().cpu);
   function startDemo(size=6,instant=false){
     observing=true;rapid=true;page='play';cpuFast=true;
     s=L.create(members.slice(0,size).map((m,i)=>({name:D.names[i],cpu:true})),params.get('start')==='20');
@@ -22,16 +24,23 @@
     render();
   }
   function load(k=key){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-  function save(k=key,value=s){if(observing&&k===key)return;try{localStorage.setItem(k,JSON.stringify(value))}catch{notify('このブラウザでは保存できません')}}
+  function save(k=key,value=s){if(observing&&k===key)return;try{
+    if(k===key&&s){
+      let fresh=false;
+      for(const p of s.players)if(!p.cpu)for(const id of p.discovered)if(!gallery.has(id)){gallery.add(id);fresh=true}
+      if(fresh)localStorage.setItem('life-gallery',JSON.stringify([...gallery]));
+    }
+    localStorage.setItem(k,JSON.stringify(value))}catch{notify('このブラウザでは保存できません')}}
+  const gallery=new Set(load('life-gallery')||[]);
   let noticeTimer;
   function notify(text){$('notice').textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',3200)}
   let count=2,adult=false,control='personal',s=null,page='title',overlay='',sound=true,fast=false,cpuFast=true;
   let anim=null,elapsed=0,lastTime=0,stamp=0,lock=0,burst=0,ac,beat=0,padCount=0,cal=null;
-  const members=D.names.slice(0,6).map((name,i)=>({name,cpu:i>0}));
+  const members=D.names.slice(0,6).map((name,i)=>({name,cpu:i>0,gender:i%2}));
   const btn=(id,label,cls='',attrs='')=>'<button data-do="'+id+'" class="'+cls+'" '+attrs+'>'+label+'</button>';
   const ico=(id,k,title)=>btn(id,icon(k),'circle','aria-label="'+title+'" title="'+title+'"');
-  const portrait=(id,age=22)=>'<span class="portrait" style="--p:'+D.colors[id]+'"><canvas width="140" height="140" data-person="'+id+'" data-age="'+age+'"></canvas></span>';
-  const avatarize=()=>document.querySelectorAll('[data-person]').forEach(c=>Art.avatar(c,+c.dataset.person,+c.dataset.age));
+  const portrait=(id,age=22,gender=s?.players[id]?.gender??members[id]?.gender??0)=>'<span class="portrait" style="--p:'+D.colors[id]+'"><canvas width="140" height="140" data-person="'+id+'" data-age="'+age+'" data-gender="'+gender+'"></canvas></span>';
+  const avatarize=()=>document.querySelectorAll('[data-person]').forEach(c=>Art.avatar(c,+c.dataset.person,+c.dataset.age,+c.dataset.gender));
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>';
   const primary=(id,text)=>btn(id,text,'primary','data-first');
   const wrap=(text,cls='')=>'<div class="panel '+cls+'">'+text+'</div>';
@@ -47,10 +56,10 @@
   function chord(notes,dt=.085){notes.forEach((v,i)=>tone(v,.31,'triangle',.08,i*dt))}
   function celebrate(){burst=1;chord([523,659,784,1047,1319])}
   function toolbar(){
-    demo.hidden=!observing||!!overlay||s?.phase==='results';
+    demo.hidden=!!movie||finale||!observing||!!overlay||s?.phase==='results';
     if(!demo.hidden)demo.firstElementChild.textContent=rapid?'通常観戦':'高速観戦';
     const signature=[!!s,s?.phase==='results',fast,sound].join('/');
-    tools.hidden=!!overlay||s?.phase==='results';
+    tools.hidden=!!movie||finale||!!overlay||s?.phase==='results';
     if(tools.dataset.signature===signature)return;
     tools.dataset.signature=signature;
     tools.innerHTML=ico('help','book','遊び方')+ico('pads','pad','Joy-Con 設定')+
@@ -58,12 +67,12 @@
       (s?btn('speed',icon('fast')+(fast?'2倍':'等速'),'small')+ico('pause','pause','ポーズ'):'');
   }
   function title(){
-    const can=load()?.version===5;
+    const can=load()?.version===6;
     root.innerHTML='<div class="titleScreen"><div class="titleBlock">'+
       '<div class="logo" aria-label="LIFE 人生の選択"><div class="sunburst"></div><div class="logoLetters" aria-hidden="true">'+
       [...'LIFE'].map((x,i)=>'<span style="--i:'+i+'">'+x+'</span>').join('')+'</div><h1><i>★</i> 人生の選択 <i>★</i></h1></div>'+
       '<div class="titleMenu">'+primary('setup',icon('play')+'はじめから')+
-      (can?btn('resume',icon('flag')+'つづきから','white'):'')+btn('help',icon('book')+'遊び方','white')+'</div></div>'+
+      (can?btn('resume',icon('flag')+'つづきから','white'):'')+btn('help',icon('book')+'遊び方','white')+btn('gallery',icon('cards')+'カード図鑑　'+gallery.size+' / '+D.items.length,'white')+'</div></div>'+
       '<div class="caption">'+icon('pad')+' 1〜6人　・　CPU対戦対応</div></div>';
   }
   function setup(){
@@ -73,8 +82,8 @@
       '<div class="setupLine"><b>人生の長さ</b><div class="segments">'+seg('child','0歳から',!adult)+seg('adult','20歳から',adult)+'</div></div>'+
       '<p class="hint">'+(adult?'20歳・96マス目で就職からスタート':'0歳から入学や進路選びを体験')+'　／　1手で1年・全434マス</p>'+
       '<div class="setupLine"><b>参加人数</b><div class="segments numbers">'+[1,2,3,4,5,6].map(n=>seg('num'+n,n,count===n)).join('')+'</div></div>'+
-      '<div class="members">'+members.slice(0,count).map(({name,cpu},i)=>
-        '<div class="member" style="--p:'+D.colors[i]+'">'+portrait(i)+'<small>P'+(i+1)+'</small><input aria-label="P'+(i+1)+'の名前" data-name="'+i+'" maxlength="12" value="'+esc(name)+'">'+btn('cpu'+i,cpu?'CPU':'ひと',cpu?'bot':'human',i?'':'disabled')+'</div>').join('')+'</div>'+
+      '<div class="members">'+members.slice(0,count).map(({name,cpu,gender},i)=>
+        '<div class="member" style="--p:'+D.colors[i]+'">'+portrait(i)+'<small>P'+(i+1)+'</small><input aria-label="P'+(i+1)+'の名前" data-name="'+i+'" maxlength="12" value="'+esc(name)+'">'+btn('sex'+i,D.genders[gender]+' ↻','sex','aria-label="P'+(i+1)+'の性別　'+D.genders[gender]+'"')+btn('cpu'+i,cpu?'CPU':'ひと',cpu?'bot':'human',i?'':'disabled')+'</div>').join('')+'</div>'+
       '<div class="setupLine"><b>Joy-Con</b><div class="segments">'+seg('personal','各自で持つ',control==='personal')+seg('share','回し使い',control==='share')+'</div></div>'+
       '<div class="setupLine foot">'+btn('pads',tags(),'padhint')+btn('cpufast','CPU短縮 '+(cpuFast?'ON':'OFF'),'small')+'</div>'+
       '<div class="row">'+btn('back',icon('back')+'戻る','white')+primary('start','このメンバーで出発！')+'</div>','settings')+'</div>';
@@ -82,7 +91,7 @@
   function status(p){
     const part=D.partners[p.partner];
     return '<div class="hud" style="--p:'+D.colors[p.id]+'">'+
-      '<div class="identity">'+portrait(p.id,p.age)+'<div><small>P'+(p.id+1)+(p.cpu?' ・ CPU':'')+'　'+p.age+'歳</small><b>'+esc(p.name)+'</b></div></div>'+
+      '<div class="identity">'+portrait(p.id,p.age)+'<div><small>P'+(p.id+1)+(p.cpu?' ・ CPU':'')+' ・ '+D.genders[p.gender]+'　'+p.age+'歳</small><b>'+esc(p.name)+'</b></div></div>'+
       '<div class="job">'+icon('case')+L.title(p)+'</div><strong class="money">'+icon('coin')+fmt(p.cash)+'</strong>'+
       '<div class="stats">'+p.skill.map((v,k)=>'<span>'+D.stats[k]+' <b>'+v+'</b></span>').join('')+'</div>'+
       '<div class="stats sub"><span>♡ '+(part?part[0]+'・'+L.family(p):p.age<20?'成長中':'未交際')+'</span></div>'+
@@ -112,22 +121,24 @@
     return automatic()?'<div class="cpuBar">'+icon('fast')+(observing?' CPU観戦中':' CPUの手番')+'</div>':primary(id,label);
   }
   function cardView(id,n=1){
-    const it=D.items[id],col=['#1384aa','#d65c77','#5660c5','#db8430','#0c9c81','#a65e29','#a75baa','#148e74'][Math.floor(id/4)];
-    return '<div class="pictureCard" style="--card:'+col+'"><small>No. '+String(id+1).padStart(2,'0')+'</small>'+icon(it.icon)+'<b>'+it.name+'</b><small>'+'評価 '+fmt(it.value)+' / 枚</small><em>×'+n+'</em></div>';
+    const it=D.items[id],col=['#1384aa','#d65c77','#5660c5','#db8430','#0c9c81','#a65e29','#a75baa','#148e74'][Math.floor(id/4)%8];
+    return '<div class="pictureCard '+(it.value>=340?'foil':'')+'" style="--card:'+col+'"><small>No. '+String(id+1).padStart(2,'0')+'</small><canvas class="token" width="156" height="116" data-token="'+it.id+'"></canvas>'+'<b>'+it.name+'</b><small>'+'評価 '+fmt(it.value)+' / 枚</small>'+(n?'<em>×'+n+'</em>':'')+'</div>';
   }
   function awardMeasure(record){
     const id=record.id;
     return id===3?D.homes[record.score][0]:['','','','','','知力 ','体力 ','魅力 ','',''][id]+record.score+L.awards[id].unit;
   }
-  function awardBox(record){
-    const winners=record.winners.map(i=>s.players[i]);
-    return '<div class="honorPrize">'+winners.map(p=>'<div>'+portrait(p.id,p.age)+'<b>'+esc(p.name)+'</b></div>').join('')+'</div>';
-  }
+
+  function tokens(){document.querySelectorAll('[data-token]').forEach(c=>Art.token(c,+c.dataset.token))}
   function game(){
+    if(festivalOn()){
+      mini??=Festival.create(s,padCount);
+      root.innerHTML='<div class="playLayer festival">'+Festival.view(mini,s,esc,icon)+'</div>';return;
+    }
     const p=who(),c=s.card,ready=s.phase==='ready',walking=s.phase==='walking',rolling=s.phase==='rolling';
     const spin=rolling||s.phase==='spin',move=rolling?s.moving:ready;
     const year='<div class="year"><b>'+s.year+'年目</b>　'+(p.cpu?'CPU':padCount?'パッド '+(assigned()+1):'P'+(p.id+1))+' の手番</div>';
-    let html=status(p)+mapInfo(p)+standings()+
+    let html=ceremony()?'':status(p)+mapInfo(p)+standings()+
       '<div class="mapTools">'+ico('zoom','map','全体と拡大を切替')+btn('turn','↻','circle','aria-label="視点を回す"')+ico('guide','list','進行方向とマス一覧')+'</div>';
 
     if(ready){
@@ -142,18 +153,18 @@
       const head=move?'移動ルーレット':c.heading;
       const isAward=c?.test?.kind==='honor';
       const legend=isAward?'<div class="prizeList">'+L.awards.map(a=>'<span class="'+(c.test.eligible.includes(a.id+1)?'':'spent')+'"><b>'+(a.id+1)+'</b>'+a.name+'</span>').join('')+'</div>':'';
-      html+='<div class="playLayer spinLayer '+(isAward?'raffle':'')+'"><div class="theater"><div class="wheelArea"><canvas width="770" height="770" id="wheel"></canvas><b hidden id="drawn"></b></div>'+legend+'</div>'+
-        '<div class="dialogue"><h2>'+head+'</h2><p>'+(move?'出た数だけ進もう。収入マスでは必ず止まるよ。':esc(c.text))+'</p><div class="response">'+
+      html+='<div class="playLayer spinLayer '+(isAward?'raffle':c?.test?.kind==='summit'?'summit':'')+'"><div class="theater"><div class="wheelArea"><canvas width="770" height="770" id="wheel"></canvas><b hidden id="drawn"></b></div>'+legend+'</div>'+
+        '<div class="dialogue"><h2>'+esc(head)+'</h2><p>'+(move?'出た数だけ進もう。収入マスでは必ず止まるよ。':esc(c.text))+'</p><div class="response">'+
         actionBtn(rolling?'stop':'roll',rolling?'ストップ！':icon('play')+'回す')+'</div></div></div>';
     }else if(c){
       const report=s.phase==='report',grid=c.grid||'',long=['jobs','dates'].includes(grid),fork=grid==='roads';
       const options=c.options.map((o,i)=>{
         const e=o.e;
-        const symbol=e.date!==undefined?portrait(D.partners[e.date][3]):e.icon?icon(e.icon):e.job!==undefined?icon('case'):'<i>'+(i+1)+'</i>';
+        const symbol=e.date!==undefined?portrait(D.partners[e.date][3],p.age,D.partners[e.date][4]):e.icon?icon(e.icon):e.job!==undefined?icon('case'):'<i>'+(i+1)+'</i>';
         return btn('pick'+i,symbol+'<span><b>'+esc(o.label)+'</b>'+(o.detail?'<small>'+esc(o.detail)+'</small>':'')+'</span>','choiceBtn',(o.disabled||automatic()?'disabled ':'')+(i===0?'data-first':''));
       }).join('');
       const gained=c.item!==undefined;
-      const scene=c.honor?awardBox(c.honor):long?'<div class="choices '+grid+'">'+options+'</div>':fork?'':'<canvas id="scene" width="840" height="336"></canvas>';
+      const scene=c.honor?Theater.stage(s,portrait,esc,fmt):long?'<div class="choices '+grid+'">'+options+'</div>':fork?'':'<canvas id="scene" width="840" height="336"></canvas>';
       const addition=gained?'<div class="cardReveal">'+cardView(c.item,p.items.filter(id=>id===c.item).length)+'</div>':'';
       const heading=c.honor?'第'+s.honors.length+'賞　'+c.heading:c.shared?'全員イベント　'+c.heading:c.heading;
       const note=c.honor?c.text+'　'+awardMeasure(c.honor)+' ／ '+(c.honor.winners.length>1?'1人あたり '+fmt(c.honor.share):'賞金 1億円'):c.text;
@@ -173,17 +184,20 @@
   function results(){
     const list=L.ranking(s);
     root.innerHTML='<div class="veil">'+wrap('<h2>'+icon('trophy')+' 人生の最終決算</h2>'+
-      '<p>現金・家・カードの合計に、4つの特別賞を加算しました</p>'+
+      '<p>現金・家・車・カードの合計に、4つの特別賞を加算しました</p>'+
       '<div class="honorGrid">'+s.honors.map(h=>'<div>'+icon(L.awards[h.id].icon)+'<b>'+L.awards[h.id].name+'</b><small>'+esc(h.winners.map(i=>s.players[i].name).join('・'))+'　'+awardMeasure(h)+'</small><strong>'+(h.winners.length>1?'各 ':'')+fmt(h.share)+'</strong></div>').join('')+'</div>'+
       '<div class="ranking">'+list.map(p=>btn('inspect'+p.id,'<em>'+(1+list.findIndex(q=>L.total(p)===L.total(q)))+'位</em>'+portrait(p.id,p.age)+
       '<div><b>'+esc(p.name)+'</b><small>'+p.age+'歳　カード'+p.items.length+'枚</small></div><div class="amount"><small>'+fmt(L.base(p))+' ＋ 賞金 '+fmt(p.prize/60)+'</small><strong>'+fmt(L.total(p))+'</strong></div>','rank')).join('')+
-      '</div>'+primary('back','タイトルに戻る'),'ending')+'</div>';
+      '</div><div class="row">'+btn('replays','人生を振り返る','white')+primary('back','タイトルに戻る')+'</div>','ending')+'</div>';
   }
   function render(same=false){
     if(!same){elapsed=0;lock=performance.now()+130}
     anim=null;
-    if(page==='title')title();else if(page==='setup')setup();else if(s.phase==='results')results();else game();
-    toolbar();padText();avatarize();
+    if(movie)root.innerHTML=Theater.filmView(movie.p,esc);
+    else if(finale)root.innerHTML=Theater.ranking(s,esc,portrait,fmt);
+    else if(page==='title')title();else if(page==='setup')setup();else if(s.phase==='results')results();else game();
+    toolbar();padText();avatarize();tokens();
+    if(movie||finale){$('news').hidden=true;selectFirst();return}
     if(s?.phase==='rolling')anim={type:'wheel',angle:0,ticks:0,stopAt:0,done:false};
     if(s?.phase==='walking'){
       const p=who(),path=[p.pos,...L.trail(p,s.last)];
@@ -194,8 +208,10 @@
       if(s.card?.notice)displayNotice(who(),s.card.notice);
       else if(s.phase==='ready'&&!who().turns&&who().age===0)displayNotice(who(),{icon:'star',label:'海辺の町で誕生！'});
     }
-    if(!same&&s?.phase==='report'&&s.card.positive&&(!who().cpu||ceremony())){
-      if(s.card.scene==='sunset')chord([784,659,587,523],.28);
+    if(!same&&s?.phase==='report'&&s.card?.scene==='show'&&s.card?.positive&&who().route==='summit'&&who().pos===420&&!s.card.honor)fireworksAt=performance.now();
+    if(!same&&!mini&&s?.phase==='report'&&s.card.positive&&(!who().cpu||ceremony())){
+      if(s.card.honor){chord([147,165,147,165,196,196,220,247],.1);tone(1047,.58,'triangle',.08,.97);burst=1}
+      else if(s.card.scene==='sunset')chord([784,659,587,523],.28);
       else if(s.card.scene==='wedding'){celebrate();chord([659,784,880,784,1047,988,1047],.24)}
       else if(['baby','treasure','show'].includes(s.card.scene))celebrate();
       else chord([659,880]);
@@ -208,13 +224,15 @@
   const assigned=()=>LifePads.assignment(s,padCount);
   function setModal(id,html,cls=''){
     overlay=id;modal.hidden=false;tools.hidden=true;demo.hidden=true;root.inert=true;
-    modal.innerHTML=wrap(html,'dialog '+cls);avatarize();padText();selectFirst();lock=performance.now()+130;
+    modal.innerHTML=wrap(html,'dialog '+cls);avatarize();tokens();padText();selectFirst();lock=performance.now()+130;
   }
   function close(){
     overlay='';modal.hidden=true;modal.innerHTML='';toolbar();root.inert=false;cal=null;selectFirst();lock=performance.now()+120;
   }
   const closeBtn=()=>btn('close','閉じる','primary');
   function open(id){
+    if(id==='gallery')return setModal(id,'<h2>思い出カード図鑑　'+gallery.size+' / '+D.items.length+'</h2><p>この端末で人間のプレイヤーが集めたカード。対戦が終わっても残ります。</p><div class="album">'+D.items.map(it=>gallery.has(it.id)?cardView(it.id,0):'<div class="unknown">No. '+(it.id+1)+'<b>？</b></div>').join('')+'</div>'+closeBtn(),'profile');
+    if(id==='replays')return setModal(id,'<h2>人生を振り返る</h2>'+s.players.map(p=>btn('replay'+p.id,portrait(p.id,p.age)+esc(p.name)+'　'+Theater.title(p),'white')).join('')+closeBtn(),'stack');
     if(id==='pause')return setModal(id,'<h2>ひとやすみ</h2><p>'+(observing?'観戦中は通常のセーブを変更しません。':'進行はこのブラウザに自動保存されます。')+'</p>'+
       primary('close','ゲームに戻る')+btn('pads','Joy-Con 設定','white')+btn('cpufast','CPUの演出短縮　'+(cpuFast?'ON':'OFF'),'white')+
       btn('quit',observing?'観戦を終わる':'保存してタイトルへ','white'),'stack');
@@ -222,10 +240,13 @@
     if(id==='help')return setModal(id,'<h2>遊び方</h2><div class="help">'+
       '<h3>1年に1回、移動しよう</h3><p>1〜10のルーレットで進み、434マス目でゴール。余った出目は持ち越さず、24マスごとの収入マスでは必ず止まります。0歳か20歳でスタートし、全員が生涯を終えると決算です。</p>'+
       '<h3>稼ぎ方を選ぼう</h3><p>収入マスでさらに1回。子どもはおこづかい。20歳で就職、大学進学なら22歳で就職です。就職後は給与4年分、65歳からは年金。生活費は受取時に精算します。通常マスでも臨時収入があります。所持金がマイナスでも続行できます。</p>'+
-      '<h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目ではピンクの小道を選べます。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
+      '<h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目ではピンクの恋愛・家族の道や、緑のテーマ別の道を選べます。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
       '<h3>カードを集めよう</h3><p>同じカードが何枚あっても、すべて資産になります。左上のカードボタンや名前から、枚数と思い出の評価額、総資産を確認できます。</p>'+
+      '<h3>交換と図鑑</h3><p>移動前に自分のカードを開くと、ダブり同士を1手1回交換できます。相手も承諾したら成立。カードを選ぶと入手時の年齢ときっかけを確認できます。</p>'+
+      '<h3>みんなでミニゲーム</h3><p>0歳からは最大12回、20歳からは最大10回。決定ボタンか画面タップだけで遊べます。キーボードは人間の順に A・S・D・J・K・L。回し使いでは順番にプレイ。スキップすると未プレイの人は0点です。</p>'+
+      '<h3>暮らしと仕事</h3><p>男女とも同じ条件で働けます。異性との出会いから交際、結婚、子育てへ。自分の店や世界旅行も選べます。長く同じ仕事に就くと肩書きが変わり、基本給も上がります。車は下取りで買い替えできます。</p>'+
       '<h3>最後の分かれ道</h3><p>408マス目からは港か星降り岬へ。岬は集めたカードを失い、最後の収入もなく、残り26マスが9マスになる近道です。420マス目で逆転のチャンスがあります。</p>'+
-      '<h3>最後の表彰式</h3><p>全員がゴールしたら、10種類の中から4賞を抽選。1賞につき1億円で同率トップは山分け。全員の記録が0でも、全員で等分します。現金・家・カードに賞金を足して順位を決めます。</p>'+
+      '<h3>最後の表彰式</h3><p>全員がゴールしたら、10種類の中から4賞を抽選。1賞につき1億円で同率トップは山分け。全員の記録が0でも、全員で等分します。現金・家・車・カードに賞金を足して順位を決めます。</p>'+
       '<h3>操作</h3><p>矢印で選択、Enter・スペースで決定、Escで戻る／ポーズ。コントローラーは上のパッドのアイコンで登録。右上の早送りで演出を短縮できます。</p></div>'+closeBtn());
     if(id==='pads'){
       const all=pads();
@@ -239,19 +260,22 @@
       const p=who();
       return setModal(id,'<h2>進む方向のマス</h2><p>'+p.pos+'マス目からの道順。収入マスではストップします。</p><div class="legend">'+
         L.trail(p,20,false).map(k=>{return '<div>'+tileIcon(k,p.age+1,k)+(D.types[L.tileFor(p,k)]?.[0]||'ゴール')+'</div>'}).join('')+'</div>'+
-        '<p>黄色はみんなの道、ピンクは寄り道。次の分岐や年齢によって先のマスは変わります。</p>'+closeBtn());
+        '<p>黄色はみんなの道、ピンクと緑は寄り道。次の分岐や年齢によって先のマスは変わります。</p>'+closeBtn());
     }
     if(id==='details'||id.startsWith('inspect')){
       const p=id==='details'?who():s.players[+id.slice(7)];
       const album=D.items.filter(it=>p.items.includes(it.id));
-      const plates=album.map(it=>cardView(it.id,p.items.filter(x=>x===it.id).length)).join('');
-      return setModal(id,'<h2>'+portrait(p.id,p.age)+esc(p.name)+'　'+p.age+'歳</h2><div class="records">'+
+      const plates=album.map(it=>btn('orig'+p.id+'-'+it.id,cardView(it.id,p.items.filter(x=>x===it.id).length),'plate')).join('');
+      return setModal(id,'<h2>'+portrait(p.id,p.age)+esc(p.name)+'　'+D.genders[p.gender]+'・'+p.age+'歳</h2><div class="records">'+
         '<div class="cardCount"><b>カード '+p.items.length+'枚　'+album.length+'種類</b><strong>'+fmt(L.collection(p))+'</strong></div>'+
         (plates?'<div class="album">'+plates+'</div>':'<p>まだカードはありません。紫のカードマスやイベントで集めよう！</p>')+
+        (p===who()&&s.phase==='ready'&&!p.cpu&&s.players.length>1&&p.traded!==p.turns?btn('swap','ダブったカードを交換する','white'):'')+
+        line(Journey.cars[p.car][0],fmt(Journey.cars[p.car][2]))+
         line('現金',fmt(p.cash))+line('思い出の評価額',fmt(L.collection(p)))+line(D.homes[p.home][0]+(p.houseAt?'（'+p.houseAt+'マス目）':''),fmt(D.homes[p.home][2]))+
         line('賞金',fmt(p.prize/60))+line('総資産',fmt(L.total(p)))+
-        line(p.done?'最後の職業':'職業',p.done?(L.job(p)?.name||'なし'):L.title(p))+line('家族',(D.partners[p.partner]?.[0]||'')+' '+L.family(p)+(p.partner>=0?'　絆 '+p.bond:''))+
-        p.children.map((q,i)=>line(q.name+'　'+(p.age-p.kids[i])+'歳',p.age-p.kids[i]>=25?q.dream:p.age-p.kids[i]>=5?q.dream+'が夢':'成長中')).join('')+
+        line(p.done?'最後の職業':'職業',p.done?(L.role(p)||'なし'):L.title(p))+line('家族',(D.partners[p.partner]?.[0]||'')+' '+L.family(p)+(p.partner>=0?'　絆 '+p.bond:''))+
+        p.children.map((q,i)=>line(q.name+'・'+q.personality+'　'+(p.age-p.kids[i])+'歳',p.age-p.kids[i]>=25?q.dream:p.age-p.kids[i]>=5?q.dream+'が夢':'成長中')).join('')+
+        (p.pursuits.length?line('かなえた夢',p.pursuits.map(g=>Journey.dreams.find(d=>d[4]===g)[0]).join('・')):'')+
         line('仕事に挑んだ回数',p.effort+'回')+line('大会での優勝',p.wins+'回')+
         line('能力','知力 '+p.skill[0]+'　体力 '+p.skill[1]+'　魅力 '+p.skill[2])+
         '<details><summary>人生の記録</summary>'+p.history.map(x=>'<div>'+esc(x)+'</div>').join('')+'</details></div>'+closeBtn(),'profile');
@@ -286,7 +310,16 @@
         else learnPad();
         return;
       }
-      if(s&&!overlay&&s.phase!=='results'&&s.control==='personal'&&!ceremony()&&!who().cpu&&i!==assigned())return;
+      if(mini&&!overlay){
+        const pressed=LifePads.pressed(now,prev,mappings[LifePads.key(all,i)]);
+        if(pressed==='ok'&&mini.start!==null){
+          const id=mini.shared?Festival.playing(mini)[0]:s.players.filter(q=>!q.cpu)[i]?.id;
+          if(id!=null)hit(id);
+        }else if(pressed)input(pressed);
+        return;
+      }
+      if(overlay==='consent'&&s.control==='personal'&&modal.dataset.tradeOwner!==''&&i!==+modal.dataset.tradeOwner)return;
+      if(s&&!overlay&&!movie&&s.phase!=='results'&&s.control==='personal'&&!ceremony()&&!who().cpu&&i!==assigned())return;
       const pressed=LifePads.pressed(now,prev,mappings[LifePads.key(all,i)]);
       if(pressed)input(pressed);
     });
@@ -300,12 +333,14 @@
     document.querySelectorAll('.navFocus').forEach(x=>x.classList.remove('navFocus'));
     if(show)el.classList.add('navFocus');
     el.focus({preventScroll:true});
-    if(show&&!el.closest('.profile,.dialog:has(.help)'))el.scrollIntoView({block:'nearest',inline:'nearest'});
+    if(show&&(!el.closest('.profile,.dialog:has(.help)')||el.matches('.plate,.tradeBtn')))el.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   function selectFirst(){
     const a=candidates();focusButton(a.find(b=>b.hasAttribute('data-first'))||a.find(b=>!tools.contains(b))||a[0],!!padCount);
   }
   function input(k){
+    if(!overlay&&k==='back'&&(movie||finale))return action(movie?'endfilm':'showfinal');
+    if(!overlay&&mini?.start!=null&&k==='ok'&&document.activeElement?.dataset.do!=='pass')return hit(Festival.playing(mini)[0]);
     if(k==='back'){
       if(overlay)close();else if(s&&s.phase!=='results')open('pause');else if(page!=='title')action('back');
       return;
@@ -313,7 +348,7 @@
     if(performance.now()<lock)return;
     if(overlay&&['up','down'].includes(k)){
       const panel=modal.querySelector('.profile,.dialog:has(.help)');
-      if(panel){panel.scrollBy(0,(k==='down'?1:-1)*panel.clientHeight*.65);return}
+      if(panel&&!panel.querySelector('.plate,.tradeBtn')){panel.scrollBy(0,(k==='down'?1:-1)*panel.clientHeight*.65);return}
     }
     if(!overlay&&s&&s.phase!=='results'&&(automatic()||s.phase==='walking'||(anim?.type==='wheel'&&anim.stopAt)))return;
     const a=candidates(),cur=a.includes(document.activeElement)?document.activeElement:a[0];
@@ -332,6 +367,9 @@
     if(!overlay&&page==='title'&&e.ctrlKey&&e.shiftKey&&e.code==='KeyU'){
       e.preventDefault();if(!e.repeat)startDemo();return;
     }
+    if(!overlay&&mini&&Festival.keys.includes(e.code)){
+      e.preventDefault();if(!e.repeat)hit(mini.humans[Festival.keys.indexOf(e.code)]);return;
+    }
     if(e.target.tagName==='INPUT'){
       if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();selectFirst()}
       return;
@@ -346,14 +384,61 @@
     if(performance.now()<lock&&!b.closest('#demo,#tools,.hud,.standings,.mapTools'))return;
     unlock();tone(720,.075,'sine',.032);action(b.dataset.do);
   });
+  function hit(id){
+    if(mini&&Festival.hit(mini,id))tone(420+mini.points[id]*5,.12,'triangle');
+  }
+  function finishMini(){
+    const points=mini.points;mini=null;advance('festival',points);
+  }
+  function movieStart(p,replay=false){
+    movie={p,scenes:Theater.reel(p),time:0,replay};
+    render();
+  }
+  function exchange(id){
+    const p=who(),dupes=q=>D.items.filter(it=>q.items.filter(v=>it.id===v).length>=2);
+    if(id.startsWith('orig')){
+      const [who,k]=id.slice(4).split('-').map(Number),q=s.players[who];
+      const list=q.origins.filter(x=>x.id===k);
+      return setModal('item','<h2>このカードの思い出</h2><div class="album">'+cardView(k,list.length)+'</div>'+list.map(e=>line(e.age+'歳',esc(e.source))).join('')+primary('inspect'+who,'記録に戻る'));
+    }
+    if(id==='swap'){
+      const list=dupes(p).map(it=>btn('offer'+it.id,cardView(it.id,p.items.filter(v=>v===it.id).length),'plate')).join('');
+      return setModal('chooseTrade','<h2>どのカードを渡す？</h2><p>2枚以上あるカードを1枚ずつ交換できます。</p>'+(list?'<div class="album">'+list+'</div>':'<p>まだダブったカードはありません。</p>')+closeBtn(),'profile');
+    }
+    if(id.startsWith('offer')){
+      const give=+id.slice(5);
+      const list=s.players.filter(q=>q!==p&&!q.done).flatMap(q=>dupes(q).filter(it=>it.id!==give).map(it=>btn('want'+[q.id,give,it.id].join('-'),esc(q.name)+'の「'+it.name+'」 '+fmt(it.value),'white tradeBtn'))).join('');
+      return setModal('choosePartner','<h2>「'+D.items[give].name+'」と何を交換する？</h2>'+(list||'<p>ほかの人に交換できるダブりがありません。</p>')+btn('swap','戻る','white')+closeBtn(),'stack profile');
+    }
+    const [other,give,take]=id.replace(/^[a-z]+/,'').split('-').map(Number),q=s.players[other];
+    if(id.startsWith('want')){
+      modal.dataset.tradeOwner=q.cpu||!padCount?'':LifePads.assignment({...s,turn:q.id},padCount);
+      return setModal('consent','<h2>'+esc(q.name)+(q.cpu?'に交換を申し込む？':'さん、交換に同意しますか？')+'</h2><p>'+esc(p.name)+'の「'+D.items[give].name+'」と'+esc(q.name)+'の「'+D.items[take].name+'」を1枚ずつ交換します。</p><div class="album">'+cardView(give)+cardView(take)+'</div><div class="row">'+primary('close','やめる')+btn('agree'+[other,give,take].join('-'),q.cpu?'申し込む':'交換する','white')+'</div>');
+    }
+    const ok=L.trade(s,other,give,take,true);save();close();render();notify(ok?'交換成立！':'今回は交換を断られました');
+  }
   function advance(k,v){
-    L.act(s,k,v);save();render();
+    L.act(s,k,v);save();
+    if(!observing&&s.phase==='results'){finale=true;chord([196,196,220,247,294,330,392,494],.21)}
+    if(s.card?.scene==='sunset'&&!who().cpu)return movieStart(who());
+    render();
   }
   function action(id){
+    if(id==='endfilm'){
+      const replay=movie.replay;movie=null;
+      if(replay)return render();
+      return advance('continue');
+    }
+    if(id==='showfinal'){finale=false;render();return}
+    if(/^replay\d/.test(id)){close();return movieStart(s.players[+id.slice(6)],true)}
+    if(id==='go'&&mini&&mini.start===null){mini.start=elapsed+760;$('go').disabled=true;$('go').textContent='プレイ中';return}
+    if(id==='pass'&&mini){if(mini.shared&&mini.turn+1<mini.humans.length){mini.turn++;mini.start=null;render();return}return finishMini()}
+    if(id.startsWith('hit'))return hit(+id.slice(3));
+    if(id==='swap'||/^(orig|offer|want|agree)/.test(id))return exchange(id);
     if(id==='close'){close();return}
-    if(id==='skip'&&observing){L.simulate(s);render();return}
+    if(id==='skip'&&observing){mini=null;L.simulate(s);render();return}
     if(id==='rush'&&observing){rapid=!rapid;cpuFast=rapid;toolbar();return}
-    if(['pause','help','pads','guide','details'].includes(id)||id.startsWith('inspect'))return open(id);
+    if(['pause','help','pads','guide','details','gallery','replays'].includes(id)||id.startsWith('inspect'))return open(id);
     if(id.startsWith('bind')){
       cal={index:+id.slice(4),k:0,map:{},neutral:false};learnPad();return;
     }
@@ -364,18 +449,19 @@
     if(id==='cpufast'){cpuFast=!cpuFast;if(s){s.cpuFast=cpuFast;save();return open('pause')}}
     else if(id==='quit'||id==='back'){
       if(overlay)close();
-      if(s)save();page='title';s=null;observing=false;rapid=false;World.reset();
+      if(s)save();mini=null;movie=null;page='title';s=null;observing=false;rapid=false;World.reset();
     }else if(id==='setup')page='setup';
     else if(id==='adult'||id==='child')adult=id==='adult';
     else if(id==='share'||id==='personal')control=id;
     else if(id.startsWith('num'))count=+id.slice(3);
+    else if(/^sex\d/.test(id)){members[+id.slice(3)].gender^=1}
     else if(/^cpu\d/.test(id)){const i=+id.slice(3);members[i].cpu=!members[i].cpu}
     else if(id==='start'||id==='new'){
       const prev=load();
       if(id==='start'&&prev&&prev.phase!=='results')return open('replace');
       if(overlay)close();
       s=L.create(members.slice(0,count),adult,control);s.cpuFast=cpuFast;page='play';save();chord([523,659,784]);
-    }else if(id==='resume'){s=load();if(!s)return;cpuFast=s.cpuFast??true;page='play'}
+    }else if(id==='resume'){s=load();if(!s)return;cpuFast=s.cpuFast??true;page='play';if(s.card?.scene==='sunset'&&!who().cpu)return movieStart(who())}
     else if(id==='roll'&&!automatic())return advance('startSpin');
     else if(id==='stop'){if(anim?.type==='wheel'&&!anim.stopAt)brake();return}
     else if(id==='continue'&&!automatic())return advance('continue');
@@ -391,6 +477,7 @@
     const final=-(s.value-1)*TAU/10;
     a.travel=TAU+((final-a.from)%TAU+TAU)%TAU;
     a.duration=3*a.travel/.019;
+    if(s.card?.test?.kind==='summit'){a.duration*=2.25;tone(131,.9,'triangle',.06)}
     const stop=root.querySelector('[data-do="stop"]');
     if(stop){stop.disabled=true;stop.textContent='どこで止まる…？'}
   }
@@ -413,10 +500,10 @@
     const tick=Math.round(a.angle*10/TAU);
     if(a.ticks!==tick&&!quick){tone(940, .048,'triangle',.057);a.ticks=tick}
     Art.wheel(canvas,a.angle,a.done?s.value:0,elapsed,s.moving?0:s.card.test.target,s.card?.test?.eligible);
-    if(a.done&&elapsed-a.at>920)advance('stop');
+    if(a.done&&elapsed-a.at>(s.card?.test?.kind==='summit'?1780:810))advance('stop');
   }
   function animateWalk(){
-    const a=anim,step=190;
+    const a=anim,step=143;
     const x=Math.min(a.delta,elapsed/step),k=Math.floor(x);
     a.from=a.path[k];a.to=a.path[k+1]??a.from;
     a.frac=(x-k)**2*(3-2*(x-k));
@@ -432,10 +519,18 @@
     const dt=Math.min(80,now-lastTime);lastTime=now;poll();
     if(!overlay&&!document.hidden){
       const cpu=automatic();
-      const rate=cpu&&rapid?16:cpu&&cpuFast?8:fast?2:1;
+      const rate=mini||movie||finale?1:cpu&&rapid?16:cpu&&cpuFast?(s.card?.notice||s.card?.festivalResult?1.8:10):fast?2:1;
       elapsed+=dt*rate;stamp+=dt;
       if(s?.phase==='spin'&&$('wheel'))Art.wheel($('wheel'),Math.sin(elapsed*.002)*.09,0,stamp,s.card.test.target,s.card.test.eligible);
-      if(anim?.type==='wheel')animateRoll(dt*rate);
+      if(movie){
+        movie.time+=dt;
+        if(Theater.play(movie,$,tone))action('endfilm');
+      }else if(finale){
+        if(elapsed>1800+s.players.length*610)action('showfinal');
+      }else if(mini){
+        const state=Festival.update(mini,elapsed,$);
+        if(state==='next')render();else if(state==='finish')finishMini();
+      }else if(anim?.type==='wheel')animateRoll(dt*rate);
       else if(anim?.type==='walk')animateWalk();
       else if(cpu){
         const ms=({ready:820,spin:1100,report:1550,choice:1650})[s.phase];
@@ -446,18 +541,20 @@
         }
       }
       if($('scene'))Art.vignette($('scene'),s.card.scene,who(),elapsed,s.card,s.vignette);
-      if(burst){
+      if(burst||fireworksAt!=null){
         const fx=$('fx');fx.width=innerWidth;fx.height=innerHeight;
         burst=Math.max(0,burst-dt/2200);
-        if(burst){const c=fx.getContext('2d');c.globalAlpha=Math.min(1,burst*2);Art.confetti(c,fx.width,fx.height,(1-burst)*4,115)}
+        if(burst||fireworksAt!=null){const c=fx.getContext('2d');c.globalAlpha=Math.min(1,burst*2);Art.confetti(c,fx.width,fx.height,(1-burst)*4,115)}
+        if(fireworksAt!=null){Art.fireworks(fx.getContext('2d'),fx.width,fx.height,(now-fireworksAt)/1000);if(now-fireworksAt>2350)fireworksAt=null}
       }
-      if((!s||s.phase==='ready')&&sound&&ac&&now>beat){
+      if(!movie&&!mini&&(!s||s.phase==='ready')&&sound&&ac&&now>beat){
         const melody=[523,659,784,0,880,784,659,587,523,0,392,440,523,659,587,0];
-        const note=melody[Math.floor(stamp/415)%melody.length];
+        const region=s?Math.floor(who().pos/96):0;
+        const note=melody[(Math.floor(stamp/415)*(1+region%2*2)+region*2)%melody.length]*[1,1.1225,.891,1.26,.75][region];
         if(note)tone(note/2,.57,'sine',.019);beat=now+414;
       }
     }
-    if(!overlay&&(now-lastWorld>32||s?.phase==='walking')){
+    if(!overlay&&!movie&&!finale&&!mini&&(now-lastWorld>32||s?.phase==='walking')){
       lastWorld=now;World.draw(world,s?.phase==='results'?null:s,anim?.type==='walk'?anim:null,stamp);
     }
     requestAnimationFrame(loop);

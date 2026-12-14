@@ -22,7 +22,7 @@ const LifeData = (() => {
     ['黄金海岸','#f1d58d'],['思い出の港','#f9be8b'],['旅立ちの岬','#ffce99']
   ];
   const types = {
-    friend:['友だち','people','#e88d47'], summit:['大舞台','trophy','#e54472'], all:['みんな','people','#ff6961'], gift:['記念カード','cards','#13a993'], pay:['収入','coin','#ffb51c'], story:['くらし','sun','#2bb9ee'], learn:['勉強','book','#7f76ef'], work:['仕事','case','#168fcb'],
+    detour:['寄り道','map','#149b90'], friend:['友だち','people','#e88d47'], summit:['大舞台','trophy','#e54472'], all:['みんな','people','#ff6961'], gift:['記念カード','cards','#13a993'], pay:['収入','coin','#ffb51c'], story:['くらし','sun','#2bb9ee'], learn:['勉強','book','#7f76ef'], work:['仕事','case','#168fcb'],
     heart:['縁結び','heart','#ff6993'], market:['お出かけ','bag','#ed8b35'], home:['住まい','home','#28b99e'],
     find:['カード','cards','#af66df'], show:['挑戦','star','#fbb028'], rest:['休日','leaf','#60bd50']
   };
@@ -34,13 +34,17 @@ const LifeData = (() => {
     ['旅の日記','book'],['風の地図','map'],['夕焼けの灯台','sun'],['星空の約束','heart'],
     ['記念の盾','trophy'],['入学記念の鉛筆','book'],['星空の写真','star'],['映画の半券','flag'],['海の絵はがき','map'],['文化祭の招待状','flag'],['旅先の一枚','map'],['相棒の道具','case'],['手作りの品','gem'],['小さな靴','leaf'],['絵日記','book'],['研究ノート','book']
   ].map(([name,icon],id)=>({id,name,icon,value:id===20?1500:id===10?20:[60,120,250,480][id%4]}));
+  const special=['社長の万年筆','風車の設計図','手書きポップ','市役所の時計','工房の刻印','島のブーケ','金の食パン','園児の似顔絵','消防車の模型','初版の原稿','光るマイク','動物の足形','三つ星の皿','音楽堂の模型','代表ユニフォーム','台本の一ページ','発見の記録','山頂の旗','銀のタクト','白衣の名札','月の石','監督のカチンコ','発明の特許証','親善バッジ','天文台の星図','企画の模型','遺跡のかけら','出演者パス','空の旅の切符','木陰の写真','ムギの首輪','雑貨屋の看板','世界一周の地図','別荘の鍵','夢の入場券'];
+  special.forEach((name,i)=>items.push({id:32+i,name,icon:['case','star','bag','book','gem','leaf','bag','people','flag','book','star','heart','trophy','home','flag','star','book','flag','star','heart','gem','star','book','sun','star','case','gem','star','flag','people','heart','bag','map','home','trophy'][i],value:i<24?340:i<30?210:i===34?780:260}));
   const homes = [['賃貸',0,0,0],['庭つきの平屋',1500,1420,45],['海の見える家',3900,3650,77],['丘の上の邸宅',8400,7800,133]];
   const partners = [
     ['アオイ','星が大好きな本屋さん',0,1],['マコト','島を走る配達員',1,3],['リオ','歌うカフェ店員',2,5],
     ['アキ','サンゴを調べる研究員',0,6],['ヒカル','海辺のライフセーバー',1,2],['ユウ','花を描くイラストレーター',2,4],
-    ['スイ','写真好きの庭師',1,7],['カナ','星空ツアーの案内人',2,0],['ナオ','音楽好きな建築士',0,5],['コウ','犬好きの料理人',1,6],['ミナ','島の新聞記者',0,2],['ハルキ','劇場の照明係',2,3]
+    ['スイ','写真好きの庭師',2,7],['カナ','星空ツアーの案内人',1,0],['ナオ','音楽好きな建築士',0,5],['コウ','犬好きの料理人',0,6],['ミナ','島の新聞記者',1,2],['ハルキ','劇場の照明係',2,3]
   ];
 
+  const genders=['男性','女性'];
+  partners.forEach((mate,i)=>mate.push([1,0,1,0,0,1,0,1,1,0,1,0][i]));
   const projects = [
     ['紙飛行機大会','体育館の端まで、まっすぐ飛ばせる？','school',0],
     ['山頂までの遠足','お弁当は頂上のお楽しみ。最後の坂がきつい！','park',1],
@@ -52,6 +56,6 @@ const LifeData = (() => {
     ['空の大冒険','熱気球で海峡を渡る。風向きが変わった！','sea',1],
     ['町おこしフェス','手作りのテーマソングで観客の心を動かそう。','show',2]
   ];
-  return {colors,names,stats,jobs,regions,types,items,homes,partners,projects};
+  return {genders,colors,names,stats,jobs,regions,types,items,homes,partners,projects};
 })();
 if(typeof module!=='undefined') module.exports=LifeData;

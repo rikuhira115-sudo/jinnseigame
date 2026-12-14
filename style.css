@@ -226,7 +226,7 @@ p{font-weight:660;line-height:1.6;margin:.55em auto .8em;max-width:42em}
 .cardReveal .pictureCard{font-size:min(2vw,3vh)}
 .profile details{margin-top:8px}
 .profile summary{cursor:pointer}
-.profile>.primary,.dialog:has(>.help)>.primary{position:sticky;bottom:4px;display:flex;width:min(200px,80%);font-size:1em;z-index:2}
+.plate{scroll-margin-block:60px}.profile>.primary,.dialog:has(>.help)>.primary{position:sticky;bottom:4px;display:flex;width:min(200px,80%);font-size:1em;z-index:2}
 @media(max-height:650px){
   :root{--deck:186px;--edge:10px}.dialogue{padding:10px 16px;font-size:15px;grid-template-rows:24px 1fr 69px}.theater{top:72px}
   .response .choiceBtn{padding:.4em}.dialogue p{font-size:14px;margin:.22em 0;line-height:1.35}.prizeList{gap:0;padding:6px 12px}
@@ -265,6 +265,60 @@ p{font-weight:660;line-height:1.6;margin:.55em auto .8em;max-width:42em}
 .standings .current{background:#fff8d8}
 .roads .choiceBtn:nth-child(1){--lane:#eda018}
 .roads .choiceBtn:nth-child(2){--lane:#ec5182}
+/* Journey expansion */
+.titleBlock{gap:5.1vh}.titleMenu{gap:1.48vh}.titleMenu button[data-do=gallery]{font-size:min(1.5vw,2.7vh);background:#193f69ed;color:#fff}
+.settings{width:min(820px,96vw)}.member .sex{min-width:4.8em;color:#195079;background:#e7f5fa}
+.member .bot,.member .human{min-width:3.8em}.member input{font-size:1.02em}
+.roads .choiceBtn:nth-child(3){--lane:#12a788}
+.member .portrait{flex-shrink:0}
+.pictureCard{text-align:center}.pictureCard .token{width:86%;max-height:4em;object-fit:contain}
+.foil{border-color:#ffe881;box-shadow:0 3px 12px #92640e6b,inset 0 0 0 2px #ffe7ad}
+.foil:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,transparent 33%,#fff2 38%,#fff9 44%,#85ffe959 49%,transparent 53%);background-size:350% 100%;animation:gleam 4s infinite}
+@keyframes gleam{0%{background-position:135% 0}50%,100%{background-position:-45% 0}}
+.plate{padding:0;box-shadow:none;background:transparent;border-radius:13px}
+.unknown{background:#dcebee;border:3px solid white;box-shadow:0 2px 8px #122e4f30;color:#7293a6;border-radius:12px;display:grid;place-items:center;font-size:13px;width:110px;height:146px}.unknown b{font-size:3em}
+.festival{pointer-events:auto;background:radial-gradient(ellipse,#236eaad9,#103764db)}
+.fest{position:absolute;top:12vh;bottom:calc(var(--deck) + 3 * var(--edge));left:50%;transform:translateX(-50%);width:min(82vw,920px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5vh;color:white}
+.festTitle{font-size:clamp(17px,3.9vh,39px);font-weight:1000;display:flex;align-items:center;gap:12px;text-shadow:0 3px #132f5d} .festTitle{white-space:nowrap;max-width:100%}.festTitle svg{color:#ffdf75;width:1.36em;height:1.36em;flex:none}.festTitle small{font-size:.45em;padding:.32em .66em;border-radius:1em;border:2px solid}
+.arena{position:relative;border:5px solid white;border-radius:27px;background:#fffbec;width:100%;height:clamp(115px,23vh,260px);padding:1.5vh 7%;overflow:hidden;box-shadow:var(--shadow);text-align:center;color:#164269;display:flex;flex-direction:column;justify-content:space-evenly}
+.runway{width:100%;height:min(7vh,70px);border-radius:12px;background:repeating-linear-gradient(90deg,#4bb7ba 0 3%,#40abad 3% 6%);position:relative;display:flex;align-items:center}
+.runway i{position:absolute;inset:0 39%;background:#ffd151;border-radius:4px;border:3px solid #ffab27}
+.game1 i,.game2 i,.game4 i{display:none}
+#runner{display:grid;place-items:center;width:min(8.5vh,85px);aspect-ratio:1;position:absolute;transform:translateX(-50%);background:#fff;color:#294b98;border:4px solid #326199;box-shadow:0 4px #10294d42;border-radius:50%}
+#runner.lit{background:#fff4af;color:#ff6547;border-color:#ff9b23;box-shadow:0 0 17px 6px #ffdb56}
+#runner canvas{width:100%;height:100%}.game2,.game4{background:#d8e9f4}.game5{background:linear-gradient(#7dd4ff,#adebf9)}.game5 i{border:3px dashed #19578f;background:#fff7}.game3{background:repeating-linear-gradient(90deg,#e4a379 0 5%,#d7986f 5% 10%)}
+#cue{font-weight:950;font-size:clamp(15px,min(3.3vh,2.35vw),34px)}#cue.go{color:#107aba}#cue.wait{color:#dc3f44}#timer{height:7px;border-radius:9px;background:#ff845f;position:absolute;bottom:0;left:0}
+.team{display:flex;gap:9px;justify-content:center;width:100%}.team button{width:min(31%,270px);display:grid;place-items:center;gap:.12em;background:var(--p);border:3px solid white;color:white;text-shadow:0 2px #18385677;min-width:0;padding:.42em .32em;font-size:clamp(14px,2.45vh,23px);touch-action:manipulation}
+.team button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.team button small{color:white}.festival .response{gap:1em}
+.film,.finale{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.9vh;background:radial-gradient(ellipse at 48% 64%,#bd7660,#3a3659 65%,#142442);color:white;text-align:center}
+.film button,.finale button{color:#15405f}.film small{color:#ffe3bc;letter-spacing:.16em;font-weight:800}.film h2,.finale h2{font-size:clamp(19px,4.4vh,54px);text-shadow:0 3px #472d56;margin:0;color:#ffeaad}
+.print{background:#fffcea;color:#273954;box-shadow:0 15px 60px #15132d8c;border-radius:4px;width:min(85vw,113vh,1040px);padding:1.5vh;transform:rotate(-1deg)}.print canvas{width:100%;display:block}
+.print b{font-size:clamp(15px,2.7vh,30px);display:block;padding-top:1.3vh}
+#frames{display:flex;gap:7px;margin:1.2vh}#frames i{height:6px;width:4.5vw;background:#ffffff60;border-radius:8px}#frames i.on{background:#ffcf76}
+.summit,.ceremony,.finale{background:radial-gradient(ellipse at center,#4b398eab,#120e3ded 90%)}
+.summit .wheelArea{filter:drop-shadow(0 0 20px #ffb347);transform:scale(1.09)}.summit .dialogue{border-color:#ffdc6e}
+.ceremony .dialogue p{animation:lightup 1.05s both}.ceremony .theater{left:6vw;right:6vw}.podium{display:flex;justify-content:center;gap:1vw;width:100%}
+.nominee{position:relative;color:#fff;text-align:center;width:14vw;display:flex;flex-direction:column;align-items:center;gap:.5vh;text-shadow:0 2px 3px #102750;font-size:clamp(12px,1.4vw,21px);animation:slideplace 1.6s both}
+.nominee .portrait{width:min(10vw,16vh);height:min(10vw,16vh);border:4px solid #fff;box-shadow:0 12px 26px #18164980}
+.nominee b{max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nominee small{font-size:1.3em;font-weight:950}.nominee strong{font-size:.91em;animation:lightup 1.35s both}
+.winner:before{content:'';position:absolute;z-index:-1;width:100%;top:-37vh;bottom:-2vh;background:linear-gradient(#fff1,#ffdf6788);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);animation:lightup 1.12s both}
+.winner .portrait{border-color:#ffe268}.winner b,.winner small{color:#ffed82}
+@keyframes lightup{0%,78%{opacity:0}100%{opacity:1}}
+@keyframes slideplace{0%,48%{transform:translateX(calc(var(--before)*15vw));filter:brightness(.72)}100%{transform:none}}
+.finale{background:radial-gradient(ellipse at top,#7046a5,#152451 85%);gap:1.35vh}.place{display:flex;align-items:center;gap:1.3em;border-radius:1.3em;color:#23415b;background:#fff;width:min(84vw,780px);padding:.36em 1.5em;font-size:min(3.15vh,2.6vw);animation:pop .38s var(--delay) both}
+.place .portrait{height:2em;width:2em}.place.gold{background:#ffda72}.place strong{margin-left:auto}.place em{font-weight:1000;font-style:normal}
+.ending .row{justify-content:center}.ending .row button{font-size:.94em}
+@media(max-width:770px){
+ .members{grid-template-columns:1fr}.member .portrait{width:31px;height:31px}
+ .titleBlock{gap:14vh}.titleMenu button[data-do=gallery]{font-size:4vw}
+ .fest{width:95vw}.team{flex-wrap:wrap;gap:5px}.team button{width:30%;font-size:13px}.arena{height:19vh}
+ .festival .dialogue .response>.primary{min-width:8em}.nominee{font-size:10px;width:26vw}.podium{flex-wrap:wrap;row-gap:10px}
+ .nominee strong{font-size:10px}.nominee .portrait{width:11vw;height:11vw}.nominee{animation:pop .45s}.place{font-size:3.6vw}
+ .print{padding:6px}.film h2{font-size:6vw}
+}
+@media(max-height:520px){.fest{top:54px;gap:3px}.festTitle{display:none}.arena{height:17vh;min-height:75px}.team button{font-size:11px}.titleBlock{gap:4vh}}
+
 
 .bulletin{position:fixed;top:2.2vh;left:50%;transform:translateX(-50%);z-index:5;
   display:flex;align-items:center;gap:.62em;background:#143760;

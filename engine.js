@@ -1,6 +1,7 @@
 'use strict';
 const Life = (() => {
   const D=typeof module==='undefined'?LifeData:require('./data.js');
+  const J=typeof module==='undefined'?Journey:require('./journey.js');
   const E=typeof module==='undefined'?Episodes:require('./stories.js');
   const {jobs,items,stats,partners,homes,projects}=D;
   const GOAL=434, ADULT=96, INTERVAL=24,SPAN=12,PRIZE=10000;
@@ -9,10 +10,10 @@ const Life = (() => {
   const player=s=>s.players[s.turn];
   const job=p=>jobs[p.job];
   const studying=p=>p.track==='college'&&p.age<22;
-  const title=p=>p.done?'ゴール':p.age<6?'幼少期':p.age<13?'小学生':p.age<16?'中学生':p.age<19?'高校生':studying(p)?'大学生':p.age<20?(p.track==='work'?'職業体験中':p.track==='travel'?'旅の途中':'進路選び'):p.age>=65?'引退・'+(job(p)?.name||'自由人'):job(p)?.name||'求職中';
+  const title=p=>p.done?'ゴール':p.age<6?'幼少期':p.age<13?'小学生':p.age<16?'中学生':p.age<19?'高校生':studying(p)?'大学生':p.age<20?(p.track==='work'?'職業体験中':p.track==='travel'?'旅の途中':'進路選び'):p.age>=65?'引退・'+(role(p)||'自由人'):role(p)||'求職中';
   const family=p=>p.married?'既婚'+(p.kids.length?'・子ども'+p.kids.length+'人':''):p.partner>=0?'交際中':'独身';
   const collection=p=>p.items.reduce((sum,id)=>sum+items[id].value,0);
-  const base=p=>p.cash+homes[p.home][2]+collection(p);
+  const base=p=>J.cars[p.car||0][2]+p.cash+homes[p.home][2]+collection(p);
   const total=p=>(base(p)*60+p.prize)/60;
   const ranking=s=>s.players.slice().sort((a,b)=>total(b)-total(a));
   const awards=[
@@ -31,12 +32,12 @@ const Life = (() => {
     return awards.filter(a=>!s.honors.some(h=>h.id===a.id)).map(a=>a.id+1);
   }
   function present(s,n){
-    const a=awards[n-1],high=Math.max(...s.players.map(a.score));
+    const prior=ranking(s).map(p=>p.id),a=awards[n-1],high=Math.max(...s.players.map(a.score));
     const winners=s.players.filter(p=>a.score(p)===high);
     // Sixtieths of a 万円 keep all possible splits (1–6 winners) exact.
     const units=PRIZE*60/winners.length;
     winners.forEach(p=>{p.prize+=units;log(p,a.name+'　'+money(units/60))});
-    const record={id:a.id,winners:winners.map(p=>p.id),score:high,share:units/60};
+    const record={prior,id:a.id,winners:winners.map(p=>p.id),score:high,share:units/60};
     s.honors.push(record);
     const recipient=winners.length===s.players.length&&winners.length>1?'全員が同率1位！':winners.map(p=>p.name).join('・')+' が受賞！';
     report(s,'show',a.name,recipient);
@@ -49,14 +50,16 @@ const Life = (() => {
   const forkAt=pos=>forks.find(v=>pos>=v&&pos<v+SPAN);
   const activePath=(p,pos=p.pos)=>p.paths?.[forkAt(pos)];
   const roadTitle=(p,pos=p.pos)=>p.route==='summit'?'星降り岬':p.route==='port'?'思い出の港':
-    activePath(p,pos)?.lane?(p.age<20?'友だちの小道':p.married?'家族の小道':'恋の小道'):'みんなの道';
+    activePath(p,pos)?.lane===2?J.roads[forks.indexOf(forkAt(pos))][0]:activePath(p,pos)?.lane?(p.age<20?'友だちの小道':p.married?'家族の小道':'恋の小道'):'みんなの道';
   function junction(s){
     const p=player(s),kid=p.age<20;
     const label=kid?'友だちの小道':p.married?'家族の小道':'恋の小道';
+    const [theme,hint,icon]=J.roads[forks.indexOf(p.pos)];
     const take=(!p.married&&p.partner>=0)||((p.age+p.id+p.items.length)%3===0);
     choice(s,'park','ちょっと寄り道する？','約2〜3手だけの寄り道。'+SPAN+'マス先で自然に合流するよ。',[
       opt('みんなの道','そのまま街を進む',{lane:0,icon:'map'},take?1:6),
-      opt(label,kid?'友だちと遊ぶ機会が多い':p.married?'家族の時間が多い':'出会いやデートが多い',{lane:1,icon:'heart'},take?6:1)
+      opt(label,kid?'友だちと遊ぶ機会が多い':p.married?'家族の時間が多い':'出会いやデートが多い',{lane:1,icon:'heart'},take?6:1),
+      opt(theme,hint,{lane:2,icon},(p.id+p.firstRoll+forks.indexOf(p.pos))%3===0?8:2)
     ],{grid:'roads'});
   }
   function tile(pos,age,route='',paths={},laneOverride,student=false){
@@ -66,6 +69,7 @@ const Life = (() => {
     if(route==='summit'&&pos===432)return 'story';
     if(pos%INTERVAL===0)return 'pay';
     const k=pos%INTERVAL,block=Math.floor(pos/INTERVAL);
+    if(forkAt(pos)!==undefined&&(laneOverride??paths[forkAt(pos)]?.lane)===2)return 'detour';
     if(k===11||k===21)return 'all';
     if(k===4||k===16)return 'find';
     if(age<6)return k%3===0?'rest':k%3===2?'learn':'story';
@@ -83,13 +87,15 @@ const Life = (() => {
   const tileFor=(p,pos,age=p.age+1,lane)=>tile(pos,age,p.route,p.paths,lane,p.track==='college'&&age<22);
   const create=(members,adult=false,control='share')=>{
     if(members.length<1||members.length>6)throw RangeError("1〜6人で遊べます");
-    const players=members.map(({name,cpu},id)=>({
+    const players=members.map(({name,cpu,gender},id)=>({
+      gender:(gender??id%2)===1?1:0,car:0,stage:0,reel:[],origins:[],discovered:[],pursuits:[],
       id,name:name.trim().slice(0,12)||D.names[id],cpu:!!cpu,age:adult?20:0,pos:adult?ADULT:0,
       cash:adult?520:10,skill:adult?[8,8,8]:[0,0,0],home:0,items:[],paths:{},wins:0,effort:0,prize:0,episodes:{},
       job:-1,rank:0,partner:-1,married:false,bond:0,kids:[],done:false,
       history:[],lastPay:0,route:'',award:0,turns:0,exes:[],children:[],dream:0,dates:0,track:'',seen:{},houseAt:null,joined:0,meetings:0,firstRoll:0,cleaned:false
     }));
-    const s={version:5,players,honors:[],shared:0,turn:0,year:1,adult,control,phase:'ready',queue:[],card:null,annual:'',last:0};
+    const s={version:6,festivals:[],players,honors:[],shared:0,turn:0,year:1,adult,control,phase:'ready',queue:[],card:null,annual:'',last:0};
+    players.forEach(q=>remember(q,adult?'20歳、新しい町へ':'海辺の町で誕生！',adult?'city':'babyPlay',adult?null:'shoe'));
     begin(s);return s;
   };
   function begin(s){
@@ -103,6 +109,7 @@ const Life = (() => {
   function announce(s,label,icon='flag'){
     s.card.notice={label,icon};
     log(player(s),label);
+    remember(player(s),label,s.card.scene,s.vignette,s.card.child);
   }
   const opt=(label,detail,e={},cpu=1)=>({label,detail,e,cpu});
   function card(s,phase,scene,heading,text,options=[],extra={}){
@@ -121,7 +128,7 @@ const Life = (() => {
     if(e.bond){p.bond+=e.bond;parts.push('絆＋'+e.bond)}
     if(e.rank){p.rank++;parts.push('昇進！ 基本給＋15万円')}
     if(e.item!==undefined){
-      const id=e.item;p.items.push(id);
+      const id=e.item;p.items.push(id);origin(p,id,e.source||s.card?.heading||roadTitle(p));
       s.newCard=id;
       parts.push('「'+items[id].name+'」カードを獲得！');
     }
@@ -129,6 +136,107 @@ const Life = (() => {
     return parts.join('　');
   }
   function log(p,msg){p.history.push(p.age+'歳　'+msg)}
+  function remember(p,label,scene,prop,child,group){
+    p.reel.push({age:p.age,job:p.job,partner:p.partner,label,scene,prop,child,group});
+  }
+  function role(p){return p.stage?J.careers[p.job][p.stage-1]:job(p)?.name||''}
+  const active=s=>s.players.filter(q=>!q.done);
+  const cast=list=>list.map(({id,age,gender})=>({id,age,gender}));
+  function origin(p,id,source){
+    p.origins.push({id,age:p.age,source});
+    if(!p.discovered.includes(id))p.discovered.push(id);
+  }
+  function trade(s,id,give,take,yes){
+    const p=player(s),q=s.players[id],dupe=(a,k)=>a.items.filter(x=>x===k).length>=2;
+    if(s.phase!=='ready'||p.cpu||p.done||!q||q.done||p===q||p.traded===p.turns||give===take||
+      !dupe(p,give)||!dupe(q,take)||!yes||(q.cpu&&items[give].value<items[take].value&&q.items.includes(give)))return false;
+    for(const [a,b,out,get] of [[p,q,give,take],[q,p,take,give]]){
+      a.items.splice(a.items.lastIndexOf(out),1,get);
+      const k=a.origins.findLastIndex(x=>x.id===out);
+      if(k>=0)a.origins.splice(k,1);
+      origin(a,get,b.name+'と交換');log(a,b.name+'と交換して「'+items[get].name+'」を手に入れた');
+    }
+    p.traded=p.turns;return true;
+  }
+  function milestone(s){
+    const p=player(s),line=J.careers[p.job];
+    p.stage++;p.rank++;p.effort++;
+    const text=p.stage===3&&p.job===9&&(p.past?.id===1||p.earlyComic)?'学級新聞に描いたあの漫画が、ついに映画になった！':line[p.stage+2];
+    report(s,'city',role(p)+'に！',text+' 基本給＋15万円。'+gain(s,p,p.stage===3?{item:32+p.job}:{stat:job(p).stat}));
+    if(s.card.item!=null)p.origins.at(-1).source=role(p)+'に就任';
+    announce(s,role(p)+'に！','case');
+  }
+  function memory(s){
+    const p=player(s);
+    if(!p.past){
+      s.vignette='book';
+      return choice(s,'school','放課後の寄り道','明日は休み。夕焼けの通学路で何をする？',[
+        opt('迷子の犬を助ける','',{past:0,prop:'dog',stat:1,ending:'交番まで一緒に走った。飼い主さんと会えて、しっぽがちぎれそう！'},p.id%3===0?6:1),
+        opt(p.earlyComic?'漫画の新作を描く':'漫画の続きを描く','',{past:1,stat:0,ending:'主人公は空飛ぶパン屋さん。先生が学級新聞に載せてくれた。'},p.id%3===1?6:1),
+        opt('転校生を案内する','',{past:2,stat:2,ending:'知らない町で不安だったんだって。一緒に秘密の近道を見つけた。'},p.id%3===2?6:1)]);
+    }
+    const {id,age}=p.past;
+    const [title,story,prop,item]=[
+      ['あの日の飼い主さん',p.job===11?'動物病院にあの日の飼い主さんが！ 今度は犬の健康を見守ることに。':'保護犬の会であの飼い主さんに再会！ 当時の犬の写真を見せてくれた。','dog',26],
+      ['学級新聞の主人公',p.job===9?'連載の担当編集者が「昔からファンです」と、あの学級新聞を取り出した！':'空飛ぶパン屋さんが母校のマスコットに！ 全校生徒が似顔絵を送ってくれた。','book',11],
+      ['秘密の近道','島に新しい店を開いた社長は、あの転校生。「あの日のお礼」と最初のお客に招待された。','shop',28]
+    ][id];
+    s.vignette=prop;report(s,'park',title,age+'歳の思い出が今につながった。'+story+' '+gain(s,p,{item,stat:2}));
+    s.card.flash={age,prop};announce(s,title,'book');
+  }
+  function social(s){
+    const p=player(s),others=active(s).filter(q=>q!==p);
+    if(!others.length)return dispatch(s);
+    const pal=others.find(q=>q.id===p.pal)||others[(s.last-1)%others.length]||others[0],rival=others.find(q=>q.job===p.job&&p.job>=0&&q.age<65),neighbor=others.find(q=>q.home);
+    let group=[p,pal],label,story,rewards=[{stat:2},{stat:2}],scene='park';
+    switch(p.age){
+      case 9:p.pal=pal.id;pal.pal=p.id;label='隣の席から親友に';story=pal.name+'と机を並べて、二人だけの秘密の地図を描いた。';scene='school';break;
+      case 23:label=p.pal===pal.id?'同窓会で再会！':'最後のクリームパン';story=p.pal===pal.id?pal.name+'が持ってきたのは、机を並べて描いた地図！ 二人で思い出の道を歩いた。':pal.name+'と同時に手を伸ばした。半分ずつにしたら、どちらにもクリームがぎっしり。';rewards=[{item:17},{item:17}];break;
+      case 29:label='二人の週末起業';story=pal.name+'と移動カフェを始めた。朝の仕込みと接客、息はぴったり！';rewards=[{cash:75},{cash:75}];scene='shop';break;
+      case 36:
+        if(rival){group=[p,rival];label='同業のライバル';story=job(p).name+'の'+rival.name+'と技を競い、互いの得意技を覚えた。';rewards=group.map(()=>({stat:job(p).stat,plus:2}));scene='city'}
+        else {label='残りひとつの限定パン';story=pal.name+'と半分こ。店長がその様子を見て、二人用のパンを新発売！';scene='shop'}break;
+      case 47:
+        if(neighbor&&p.home){group=[p,neighbor];label='ご近所さん発見';story='住宅街の集まりで'+neighbor.name+'と遭遇。行き来するたびに庭の野菜を交換！';scene='home'}
+        else {label='テレビの生放送';story='特別ゲストに'+pal.name+'を指名！ ふたりの掛け合いでスタジオが大爆笑。';scene='show'}break;
+      default:group=active(s);label='みんなで世界旅行';story='行き先は世界一周！ それぞれお気に入りのお土産を見つけた。';scene='sea';rewards=group.map(q=>({item:[13,16,17,18,22,26][(q.firstRoll+q.id)%6]}));
+    }
+    const notes=group.map((q,i)=>{const note=gain(s,q,rewards[i]);log(q,label+'　'+note);if(rewards[i].item!=null)q.origins.at(-1).source=label;return q.name+'・'+items[rewards[i].item]?.name});
+    if(group.length>2||p.age===59)story+=' '+notes.join('／');
+    else story+=' ふたりに'+(rewards[0].item!=null?'「'+items[rewards[0].item].name+'」のカード':rewards[0].cash?'各75万円':stats[rewards[0].stat]+'＋'+(rewards[0].plus||1))+'！';
+    report(s,scene,label,story);s.card.cast=cast(group);s.card.shared=true;for(const q of group)remember(q,label,scene,null,null,s.card.cast);
+  }
+  function sideTrip(s){
+    const p=player(s),k=forks.indexOf(forkAt(p.pos)),path=activePath(p),r=J.roads[k];
+    if(path.visited){
+      const [name,a,b]=[['夜のキャンパス','星空の講演会','大学祭を見に行く'],['仕事帰り','展望室に寄る','屋台で語り合う'],['遺跡の帰り道','展望台でひと休み','足湯で温まる'],['舞台裏の見学','音声卓に座る','衣装を着てみる'],['帰りの空港','絵はがきを送る','旅日記をつける'],['公園の夕暮れ','花壇の手入れ','記念写真を撮る']][k];
+      if(path.visited++>1)return story(s);
+      return choice(s,r[3],name,'もう少しだけ、この街を楽しもう。',[opt(a,'',{item:[22,26,18,23,24,0][k],ending:'島に帰っても忘れたくない、特別なひととき。'}),opt(b,'',{stat:2,plus:2,ending:'また来るよ、と新しい仲間に手を振った。'},2)]);
+    }
+    path.visited=1;s.vignette=r[4];
+    choice(s,r[3],r[5],r[6],[opt(r[7],'',{stat:k%3,item:56+k,ending:r[8]},p.id%2?2:4),opt(r[9],'',{stat:2,item:56+k,ending:r[10]},3)]);
+  }
+  function garage(s){
+    const p=player(s),sell=J.cars[p.car][2];
+    const list=J.cars.map(([label,cost,value],car)=>({...opt(label,cost>sell?'支払い '+money(cost-sell):'下取りで清算',{car,cash:sell-cost,ending:label+'で海沿いをドライブ！'},(car===1+(p.id+p.firstRoll)%3?8:1)),disabled:car===p.car||p.cash+sell<cost}));
+    list.push(opt('今の車に乗る','',{stat:1,ending:'洗車して、ピカピカの愛車で出発！'},4));
+    choice(s,'city','海辺のカーショップ','今の車は下取りへ。車も決算の資産になるよ。',list,{grid:'dates'});
+  }
+  function festival(s){
+    const p=player(s),i=J.dates.indexOf(p.age),game=i%6;
+    s.festivals.push(p.age);
+    report(s,'show',J.games[game][0],J.games[game][1]);
+    s.card.mini={game,round:i,seed:s.last,ids:active(s).map(q=>q.id)};
+  }
+  function finishFestival(s,scores){
+    const {game,ids,seed}=s.card.mini,group=ids.map(i=>s.players[i]).filter(p=>!p.done);
+    const points=group.map(q=>q.cpu?48+(seed*7+q.id*13+game*3+q.firstRoll)%44:Math.min(100,Math.max(0,Math.floor(scores?.[q.id])||0)));
+    const best=Math.max(...points),win=group.filter((q,i)=>points[i]===best&&best>0);
+    for(const q of win){q.wins++;q.cash+=q.age<20?8:55;log(q,J.games[game][0]+' 優勝！');remember(q,J.games[game][0]+' 優勝','show',null,null,cast(group))}
+    report(s,'show',win.length?win.map(q=>q.name).join('・')+' 優勝！':'次はがんばろう！',group.map((q,i)=>q.name+' '+points[i]+'点').join(' ／ ')+(win.length?'　優勝者に'+(player(s).age<20?'8':'55')+'万円！':''));
+    s.card.shared=true;s.card.cast=cast(group);s.card.scores=points;s.card.festivalResult=true;
+  }
+
   function career(s,initial=false){
     const p=player(s);
     const list=jobs.map(j=>{
@@ -141,13 +249,15 @@ const Life = (() => {
   }
   function love(s){
     const p=player(s),mate=partners[p.partner];
+    if(p.distance&&mate&&p.age>p.distance&&!p.reunited){p.reunited=true;report(s,'love','久しぶりの再会',mate[0]+'が港へ迎えに来てくれた。あの手紙を二人で読み返した。'+gain(s,p,{item:12,bond:2,source:'遠距離からの再会'}));remember(p,'港で再会','love');s.queue.unshift('love');return}
     if(!mate){
       const used=new Set(s.players.map(q=>q.partner));
-      const pool=partners.map((_,i)=>i).filter(i=>!used.has(i)&&!p.exes.includes(i));
-      const start=pool.length?p.meetings++*3%pool.length:0;
+      const pool=partners.map((_,i)=>i).filter(i=>partners[i][4]!==p.gender&&!used.has(i)&&!p.exes.includes(i));
+      const start=pool.length?p.meetings++*2%pool.length:0;
       const list=pool.slice(start).concat(pool.slice(0,start)).slice(0,6).map(i=>{
         const [name,intro,stat]=partners[i];
-        return opt(name,intro,{date:i},8+Math.min(p.skill[stat],12)+(p.pos+i*5+p.age)%11);
+        const invited=p.meetings%3===2&&i===pool[start];
+        return opt(name,(invited?'告白された！ ':p.past&&i===p.crush?'幼なじみ・':p.meetings>1?['友人の紹介・','町の集まり・',p.age<65&&!studying(p)?'仕事先・':'旅先・'][i%3]:'')+intro,{date:i,invited},8+Math.min(p.skill[stat],12)+(p.pos+i*5+p.age)%11);
       });
       const dreams=[
         ['旅の写真を撮る','島の景色を一枚ずつ撮りため始めた。','camera',26],
@@ -157,6 +267,11 @@ const Life = (() => {
         ['次の撮影地を探す','旅先で見つけた絶景を、新しい一冊に残した。','book',16]
       ];
       const [label,ending,prop,item]=dreams[Math.min(p.dream,dreams.length-1)];
+      const k=p.pursuits.length;
+      if(k<J.dreams.length){
+        const [action,ending,prop,scene,goal]=J.dreams[k];
+        list.push(opt(action,'好きな暮らしを選ぶ',{goal,ending,prop,scene,item:62+k,stat:1},p.firstRoll>=8&&p.dream>=1?55:9));
+      }
       list.push(opt(label,'自分の夢を追う',{stat:2,plus:2,scene:'sea',prop,ending,item,dream:true},(p.firstRoll===9||p.firstRoll===10||((p.pos+p.age+p.id*3)%5===0))?40:2));
       choice(s,'love',list.length>1?'運命の出会い':'自分の時間',list.length>1?'気になる人を誘う？ 自分の夢を追いかけてもいいよ。':'旅の写真で、次の一歩を踏み出そう。',list,{grid:'dates'});
     }else{
@@ -165,6 +280,7 @@ const Life = (() => {
       const date=opt(label,'費用 30万円',{dateTime:true,bond:2,stat:2,cash:-30,ending:mate[0]+'と'+note},4);
       if(!p.married){
         const options=[date,opt('別々の道を歩む','交際を終える',{breakup:true,scene:'park',prop:'letter',stat:1,ending:'お互いに感謝を伝え、別々の道へ。'},0)];
+        if(p.age-p.togetherSince>=3&&!p.distance)options.push(opt('遠距離で支え合う','',{distance:true,bond:3,prop:'letter',ending:'離れた町で過ごす一年。毎週届く手紙がふたりの宝物になった。'},5));
         if(p.dates>0&&p.age>p.togetherSince)options.unshift(opt('プロポーズする','',{propose:true},8));
         return choice(s,'love',mate[0]+'との休日',p.dates?'ふたりのこれからを考えてみよう。':'まずはふたりで思い出を作ろう。',options);
       }
@@ -174,15 +290,17 @@ const Life = (() => {
       choice(s,'home',mate[0]+'と家族の時間','今日はどうやって過ごそう？',list);
     }
   }
-  function romance(s,id,propose){
+  function romance(s,id,propose,place='',invited=false){
     const p=player(s),mate=partners[id],charm=job(p)?.charm||0;
-    const bonus=charm+Math.floor(p.skill[2]/22)+Math.floor(p.skill[mate[2]]/25)+(propose?p.bond:0);
+    if(!mate||mate[4]===p.gender)return love(s);
+    const bonus=charm+(invited?1:0)+Math.floor(p.skill[2]/22)+Math.floor(p.skill[mate[2]]/25)+(propose?p.bond:0);
     const target=Math.max(2,(propose?10:8)-bonus);
-    spin(s,'love',propose?'一生をともに':'ふたりの帰り道',mate[0]+'に気持ちを伝えよう。職業＋'+charm+'、能力・絆＋'+(bonus-charm)+'。'+target+'以上で成功！',{kind:'love',target,id,propose});
+    spin(s,'love',propose?place+'でプロポーズ':invited?'返事を伝えよう':'ふたりの帰り道',mate[0]+(invited?'と二人の気持ちを確かめよう。職業＋':'に気持ちを伝えよう。職業＋')+charm+'、縁・能力・絆＋'+(bonus-charm)+'。'+target+'以上で成功！',{kind:'love',target,id,propose,place});
   }
   function outing(s){
     const p=player(s);
     choice(s,'shop','港のマルシェ','テントがずらり。気になるのはどのお店？',[
+      ...(p.age>=20?[opt('車を見に行く','',{garage:true},p.car?0:6)]:[]),
       opt('旅の写真館','',{item:26,prop:'camera',ending:'写真家が思い出の一枚を撮ってくれた。'},4),
       opt('海辺のパン屋','',{cash:35,prop:'bread',ending:'大行列の整理を手伝って、お礼をもらった。'},2),
       opt('手作り雑貨の屋台','',{stat:0,plus:2,ending:'見よう見まねで、自分だけの作品ができた。'},3)]);
@@ -219,7 +337,7 @@ const Life = (() => {
     const available=i=>{
       if(book==='nursery')return i===p.age-1;
       if(book==='school'){
-        if(p.age===19)return false;
+        if(p.age===19||p.age===11&&i===8)return false;
         if((p.age<13)!==(i<9))return false;
         if(i===6&&p.age<10)return false;
         if(i===15||i===17)return p.age===18;
@@ -256,6 +374,7 @@ const Life = (() => {
     const souvenirs={nursery:{0:29,3:30},school:{2:30,7:5,9:25,13:22,15:7},campus:{0:31,1:25,2:31},adult:{0:31,3:28,4:9,6:1,10:28,12:26,17:28},senior:{0:25,2:31,4:7,5:18,7:26}};
     const decision=(name,ending,stat,index)=>{
       const e={ending,stat,plus:focus==='learn'?2:1};
+      if(book==='school'&&i===8&&index&&!p.past)e.earlyComic=true;
       if(book==='school'&&i===5)e.item=index?13:7;
       else if(book==='adult'&&i===13&&!index&&p.cleaned)e.ending='港の清掃を手伝ったときのお礼だった。あの日の海を思い出した。';
       else if(souvenirs[book][i]!=null)e.item=souvenirs[book][i];
@@ -291,11 +410,11 @@ const Life = (() => {
     const group=s.players.filter(q=>!q.done);
     let text;
     for(const q of group){
-      text=gain(s,q,reward);
+      text=gain(s,q,{...reward,source:name});
       log(q,'全員イベント「'+name+'」 '+text);
     }
     report(s,scene,name,description+'　旅の途中のみんなに '+text);
-    s.card.shared=true;s.card.cast=group.map(q=>({id:q.id,age:q.age}));
+    s.card.shared=true;s.card.cast=cast(group);
   }
   function challenge(s,final=false){
     const p=player(s);
@@ -313,6 +432,7 @@ const Life = (() => {
   }
   function work(s){
     const p=player(s),j=job(p);
+    if(p.stage<3&&p.age-p.joined>=(p.stage+1)*4)return milestone(s);
     p.effort++;
     if(!p.seen['job'+j.id]){p.seen['job'+j.id]=true;return jobStory(s)}
     if(p.effort%3===0)return story(s,'work');
@@ -324,6 +444,7 @@ const Life = (() => {
   function event(s,t){
     const p=player(s);
     switch(t){
+      case 'detour':return sideTrip(s);
       case 'story':return story(s);
       case 'learn':return story(s,'learn');
       case 'friend':return story(s,'friend');
@@ -352,7 +473,7 @@ const Life = (() => {
     }
     if(e.reconsider){s.queue.unshift('fork');return dispatch(s)}
     if(e.route==='summit'&&!e.confirm){
-      return choice(s,'sea','本当に星降り岬へ進む？','カード'+p.items.length+'枚（合計'+money(collection(p))+'）をすべて失います。最後の収入はなく、寿命が短くなります。現金と家は残ります。',[
+      return choice(s,'sea','本当に星降り岬へ進む？','カード'+p.items.length+'枚（合計'+money(collection(p))+'）をすべて失います。最後の収入はなく、寿命が短くなります。現金・家・車は残ります。',[
         opt('分かれ道に戻る','カードはまだ残ります',{reconsider:true},0),
         opt('カードを手放して進む','この決定は取り消せません',{route:'summit',confirm:true},10)]);
     }
@@ -360,7 +481,7 @@ const Life = (() => {
       if(e.route==='summit'){
         p.discarded=collection(p);p.lostItems=p.items.length;
         log(p,'カード'+p.lostItems+'枚を手放した（評価額'+money(p.discarded)+'）');
-        p.items=[];
+        p.items=[];p.origins=[];
       }
       p.route=e.route;
       const name=p.route==='summit'?'星降り岬':'思い出の港';
@@ -368,8 +489,18 @@ const Life = (() => {
       return report(s,'sea',name+'へ出発！',p.route==='summit'?'カードを手放して近道へ。残り9マス。最後の収入は受け取れない。':'思い出の港を経由して、最後の収入マスへ向かおう。');
     }
 
-    if(e.date!==undefined)return romance(s,e.date,false);
-    if(e.propose)return romance(s,p.partner,true);
+    if(e.date!==undefined)return romance(s,e.date,false,'',e.invited);
+    if(e.garage)return garage(s);
+    if(e.propose)return choice(s,'love','想いを伝える場所','ふたりの未来を、どこで切り出す？',['星降る丘','海辺の観覧車','初デートの場所'].map((place,i)=>opt(place,'',{place},p.id%3===i?4:1)));
+    if(e.place)return romance(s,p.partner,true,e.place);
+    if(e.wedding){
+      const name=partners[p.partner][0];
+      p.married=true;p.wedding=e.wedding;p.marriedAt=p.age;p.bond+=3;
+      const guests=active(s).filter(q=>q!==p);
+      for(const q of guests){q.skill[2]++;log(q,p.name+'の結婚式に出席！')}
+      report(s,'wedding','結婚おめでとう！',name+'と'+e.wedding+'で誓いを交わした。'+(guests.length?guests.map(q=>q.name).join('・')+'もお祝いに！ ':'')+gain(s,p,{cash:500,item:15,source:name+'との結婚式'}));
+      s.card.guests=cast(guests);announce(s,name+'と結婚！','heart');return;
+    }
     if(e.career)return career(s);
     if(e.promotion){
       const j=job(p),target=Math.max(2,7-Math.floor(p.skill[j.stat]/15));
@@ -379,27 +510,47 @@ const Life = (() => {
     if(e.contest)return spin(s,c.scene,c.heading,e.contest.target+'以上で優勝！ 10なら賞金は3倍。',{kind:'contest',...e.contest});
     if(e.job!==undefined){
       const change=p.job>=0;
-      p.job=e.job;p.rank=0;p.joined=p.age;
+      p.job=e.job;p.stage=0;p.rank=0;p.joined=p.age;
 
       const label=job(p).name+(change?'に転職！':'に就職！');
-      report(s,'city',label,(change?'新しい職場へ。':gain(s,p,{item:8})+'　')+'年収 '+job(p).pay+'＋出目×'+job(p).unit+'万円。');
+      report(s,'city',label,(change?'新しい職場へ。':gain(s,p,{item:8,source:label})+'　')+'年収 '+job(p).pay+'＋出目×'+job(p).unit+'万円。');
       announce(s,label,'case');return;
     }
-    if(e.breakup){p.exes.push(p.partner);p.partner=-1;p.bond=0;p.dates=0}
+    if(e.past!==undefined){
+      p.past={age:p.age,id:e.past};
+      p.crush=partners.map((v,i)=>[v,i]).filter(([v])=>v[4]!==p.gender)[p.id%6][1];
+      e.ending+=' 幼なじみの'+partners[p.crush][0]+'も覚えていてくれそうだ。';
+    }
+    if(e.earlyComic)p.earlyComic=p.age;
+    if(e.distance)p.distance=p.age;
+    if(e.goal){p.pursuits.push(e.goal);if(e.goal==='pet')p.petAt=p.age}
+    if(e.car!==undefined)p.car=e.car;
+    if(e.breakup){p.distance=null;p.reunited=false;p.exes.push(p.partner);p.partner=-1;p.bond=0;p.dates=0}
+    if(e.lesson)p.children[e.kid].lesson=e.lesson;
+    if(e.inherit)p.children[e.kid].dream=e.inherit;
     if(e.track)p.track=e.track;
     if(e.dateTime)p.dates++;
     if(e.dream)p.dream++;
     if(e.child){
-      const n=p.kids.length,child={name:['ひなた','あさひ','すず','なつ','ゆず','はると','わかば','かなた'][(p.id*3+n)%8],id:(p.id+n+2)%8,dream:['絵本作家','音楽家','宇宙飛行士','料理人'][(p.id+n)%4]};
+      const names=['ひなた','あさひ','すず','なつ','ゆず','はると','わかば','かなた','りく','うみ'];
+      const start=(p.id*3+p.kids.length)%names.length;
+      const free=names.slice(start).concat(names.slice(0,start)).filter(n=>!p.children.some(ch=>ch.name===n));
+      return choice(s,'baby','家族に迎える子の名前','これから何度も呼ぶ、大切な名前を選ぼう。',free.slice(0,4).map((name,i)=>opt(name,'',{childName:name},i===(p.id+p.turns)%4?5:1)));
+    }
+    if(e.childName){
+      const n=p.kids.length,child={name:e.childName,id:(p.id+n+2)%8,personality:['好奇心いっぱい','のんびり屋','負けず嫌い','おしゃべり好き'][(p.id+n+s.last)%4],dream:['絵本作家','音楽家','宇宙飛行士','料理人'][(p.id+n)%4]};
       p.kids.push(p.age);p.children.push(child);p.bond+=2;
-      report(s,'baby','家族が増えました！',child.name+'が小さな手で指をぎゅっと握った。絆＋2。');
+      report(s,'baby','家族が増えました！',child.personality+'の'+child.name+'が小さな手で指をぎゅっと握った。絆＋2。');
       s.card.child={...child,age:0};announce(s,child.name+'が家族に！','people');return;
     }
     if(e.home!==undefined){p.home=e.home;p.houseAt=p.home?p.pos:null;if(p.home)e.item=10;else log(p,'賃貸に引っ越し')}
-    const detail=gain(s,p,e);
+    const detail=gain(s,p,{...e,source:c.heading+'・'+o.label});
     if(e.prop)s.vignette=e.prop;
     report(s,e.scene||c.scene,o.label,(e.ending?e.ending+'　':'')+(detail||'次の一年へ。'));
     if(c.child)s.card.child=c.child;
+    if(e.car!==undefined){s.card.car=e.car;announce(s,J.cars[p.car][0]+'に乗り換え！','flag')}
+    if(e.home)s.card.house=e.home;
+    if(e.past!==undefined||e.goal||e.dream||c.scene==='shop'||e.dateTime&&p.dates===1||e.item>=56)remember(p,o.label,s.card.scene,s.vignette);
     if(e.home){s.card.text+='　家の評価額 '+money(homes[p.home][2])+'。収入マスごとに住居費を'+money(homes[p.home][3])+'節約。';announce(s,homes[e.home][0]+'に引っ越し','home')}
     if(e.track==='college')announce(s,'大学に入学！','book');
     if(e.track&&e.track!=='college')log(p,e.track==='work'?'職業体験に参加':'仲間と卒業旅行へ');
@@ -415,9 +566,9 @@ const Life = (() => {
           if(test.propose)p.bond++;
           return report(s,'love','もう少し時間をかけよう',name+'と夕暮れまで話した。'+gain(s,p,{stat:2})+(test.propose?' ・ 絆＋1':''),false);
         }
-        if(!test.propose){p.partner=test.id;p.bond=1;p.dates=0;p.togetherSince=p.age;report(s,'love','ふたりの物語が始まる',name+'も同じ気持ちだった！ 次の縁結びではデートに出かけよう。');announce(s,name+'と交際開始','heart');return}
-        p.married=true;p.bond+=3;
-        report(s,'wedding','結婚おめでとう！',name+'と海のチャペルで誓いを交わした。お祝い '+gain(s,p,{cash:500,item:15}));announce(s,name+'と結婚！','heart');return;
+        if(!test.propose){p.partner=test.id;p.bond=1;p.dates=0;p.togetherSince=p.age;report(s,'love','ふたりの物語が始まる',name+'も同じ気持ちだった！ '+gain(s,p,{item:12,source:name+'との交際記念'}));announce(s,name+'と交際開始','heart');return}
+        remember(p,test.place+'でプロポーズ成功','love');
+        return choice(s,'love','プロポーズ成功！',name+'とどんな式を挙げよう？',['海のチャペル','花の庭園','星空のテラス'].map((wedding,i)=>opt(wedding,'',{wedding},p.id%3===i?4:1)));
       }
       case 'promotion':return report(s,'city',ok?'新しい肩書き！':'次に向けて特訓',gain(s,p,ok?{rank:true}:{stat:job(p).stat,plus:2}),ok);
       case 'pay':return report(s,'city',job(p).name+'の特別賞与',gain(s,p,{cash:n*(Math.ceil(job(p).unit/5))}));
@@ -429,6 +580,7 @@ const Life = (() => {
       case 'summit':{
         const rate=n===10?1:n===9?.7:n===8?.4:0;
         p.award=Math.round(test.gap*rate)+50;p.cash+=p.award;
+        remember(p,'星降り岬の大舞台　'+money(p.award),'show');
         log(p,'島の大舞台で'+money(p.award));
         return report(s,'show',n===10?'大逆転の特別大賞！':ok?'堂々の金賞！':'挑戦をたたえる拍手',signed(p.award)+'（参加賞50万円を含む）。',ok);
       }
@@ -452,6 +604,16 @@ const Life = (() => {
     s.vignette=null;
     s.card=null;
     switch(task){
+      case 'memory':return memory(s);
+      case 'social':return social(s);
+      case 'garage':return garage(s);
+      case 'milestone':return p.stage<3&&p.age-p.joined>=(p.stage+1)*9?milestone(s):dispatch(s);
+      case 'festival':return festival(s);
+      case 'anniversary':{
+        const years=a-p.marriedAt;
+        report(s,'love','結婚'+years+'周年',partners[p.partner][0]+'と'+p.wedding+'を再訪。あの日の写真と同じ場所で一枚。'+gain(s,p,{bond:2,item:19,source:'結婚'+years+'周年'}));
+        announce(s,'結婚'+years+'周年！','heart');return;
+      }
       case 'ready':s.phase='ready';return;
       case 'road':return junction(s);
       case 'raffle':return spin(s,'show','特別賞の抽選　'+(s.honors.length+1)+' / 4','当たった賞のトップに1億円。同率なら山分け！',{kind:'honor',eligible:candidates(s)});
@@ -475,10 +637,16 @@ const Life = (() => {
       case 'child':{
         const idx=s.childQueue.shift(),child=p.children[idx],age=p.age-p.kids[idx];
         if(age===18){
-          report(s,'baby',child.name+'、いってらっしゃい！',child.name+'が独立。'+child.dream+'を目指して新しい町へ。'+gain(s,p,{item:15,bond:3}));
+          report(s,'baby',child.name+'、いってらっしゃい！',child.name+'が独立。'+child.dream+'を目指して新しい町へ。'+gain(s,p,{item:15,bond:3,source:child.name+'の独立'}));
           announce(s,child.name+'が独立！','people');
+        }else if(age===7){
+          choice(s,'baby',child.name+'の習い事',child.personality+'な子にぴったりなのは？',['ピアノ','水泳','絵画'].map((v,i)=>opt(v,'',{lesson:v,kid:idx,stat:i,ending:'週末の楽しみができた！ '+child.name+'は毎朝、自分から練習を始めた。'},i===idx?4:1)));
+        }else if(age===10){
+          report(s,'baby',child.name+'の運動会',(child.lesson||'毎日の練習')+'でついた集中力で、親子競技のスプーンから一度も玉を落とさなかった！ '+gain(s,p,{bond:1,item:26,source:child.name+'の運動会'}));
+        }else if(age===15){
+          choice(s,'baby',child.name+'の進路相談','「家の仕事の話も聞いてみたいな」',[opt(job(p).name+'の話をする','',{inherit:job(p).name,kid:idx,bond:2,ending:'「同じ仕事を目指してみる！」と目を輝かせた。'},p.id%2?5:1),opt('今の夢を応援する','',{bond:2,ending:child.dream+'への道を一緒に調べた。'},3)]);
         }else if(age===25){
-          report(s,'baby',child.name+'からの便り','「'+child.dream+'として初めての仕事が決まったよ！」あの頃の夢がかなった。'+gain(s,p,{item:24,bond:1}));
+          report(s,'baby',child.name+'からの便り','「'+child.dream+'として初めての仕事が決まったよ！」初めての給料で絵はがきを贈ってくれた。'+gain(s,p,{item:24,bond:1,source:child.name+'からの便り'}));
           announce(s,child.name+'の夢が実現！','star');
         }else{
           choice(s,'baby',child.name+'・'+age+'歳',age===5?'「大きくなったら'+child.dream+'になりたい！」どう応援する？':child.dream+'の仕事を調べて、学校で発表するそうだ。どう手伝う？',[
@@ -496,7 +664,7 @@ const Life = (() => {
       case 'summit':return challenge(s,true);
       case 'gift':
         p.award=1500;log(p,'港の記念盾カードを受賞');
-        return report(s,'treasure','思い出の港の記念盾','町への貢献が認められた！ '+gain(s,p,{item:20}));
+        return report(s,'treasure','思い出の港の記念盾','町への貢献が認められた！ '+gain(s,p,{item:20,source:'思い出の港の記念盾'}));
       case 'landing':return event(s,s.landing);
       case 'finish':{
         p.done=true;log(p,'ゴール ／ '+money(base(p)));
@@ -544,7 +712,14 @@ const Life = (() => {
       if(!['pay','summit','gift'].includes(t))s.queue.push('landing');
       if([25,32,40,52,62,76].includes(a)&&t!=='heart')s.queue.push('love');
       if([30,45,55].includes(a)&&t!=='work')s.queue.push('career');
-      p.kids.forEach((b,i)=>{if([5,12,18,25].includes(a-b)){s.childQueue.push(i);s.queue.push('child')}});
+      p.kids.forEach((b,i)=>{if([5,7,10,12,15,18,25].includes(a-b)){s.childQueue.push(i);s.queue.push('child')}});
+      if(a===11||a===34&&p.past)s.queue.push('memory');
+      const meeting=[9,23,29,36,47,59].indexOf(a);
+      if(meeting>=0&&p.id===(meeting<2?0:(meeting-1)%s.players.length))s.queue.push('social');
+      if([26,46].includes(a))s.queue.push('garage');
+      if(p.job>=0&&p.joined>=20&&a<65&&p.stage<3&&a-p.joined>=(p.stage+1)*9)s.queue.push('milestone');
+      if(p.married&&[10,25,50].includes(a-p.marriedAt))s.queue.push('anniversary');
+      if(J.dates.includes(a)&&!s.festivals.includes(a))s.queue.push('festival');
       if(forks.includes(p.pos))s.queue.push('road');
       if(p.pos===408)s.queue.push('fork');
       if(p.pos===420)s.queue.push(t);
@@ -569,6 +744,7 @@ const Life = (() => {
       else resolve(s,s.value,s.card.test);
     }else if(action==='arrive'&&s.phase==='walking')arrive(s);
     else if(action==='choose'&&s.phase==='choice')applyChoice(s,value);
+    else if(s.phase==='report'&&s.card?.mini&&(action==='festival'||action==='continue'))finishFestival(s,value);
     else if(action==='continue'&&s.phase==='report')dispatch(s);
     return s;
   }
@@ -597,7 +773,7 @@ const Life = (() => {
     }
     return s;
   }
-  return {GOAL,ADULT,INTERVAL,SPAN,forks,studying,cape,trail,destination,create,player,title,job,family,money,signed,base,total,collection,ranking,tile,tileFor,act,cpu,draw,awards,candidates,activePath,roadTitle,forkAt,lifeStage,simulate};
+  return {trade,role,GOAL,ADULT,INTERVAL,SPAN,forks,studying,cape,trail,destination,create,player,title,job,family,money,signed,base,total,collection,ranking,tile,tileFor,act,cpu,draw,awards,candidates,activePath,roadTitle,forkAt,lifeStage,simulate};
 
 })();
 if(typeof module!=='undefined')module.exports=Life;

@@ -199,6 +199,17 @@ const World = (() => {
     block(0,.39,.17,.81,.08,.105,'#fff4da');
     for(const j of [-1,1])face(.35*j,.418,.334,.086,.073,'#fff3b3');
     block(0,-.06,.415,.86,.48,.135,c);
+    const model=passengers?.car;
+    if(model===1||model===3){
+      block(0,-.5,.21,1.05,.63,model===1?.43:.9,'#fff6cf');
+      block(0,-.48,.51,.87,.64,model===1?.2:.32,'#459abb');
+      if(model===3)block(0,-.45,1.12,1.15,.7,.13,c);
+    }
+    if(model===2){block(0,.43,.16,1.27,.4,.15,c);block(0,-.4,.42,1.34,.13,.09,'#282844');block(0,.53,.32,.14,.32,.01,'#fff')}
+    if(passengers?.petAt&&passengers.age-passengers.petAt<=14){
+      face(.58,.18,.68,.19,.16,'#c07b43');
+      for(const j of [-1,1]){face(.58+j*.16,.19,.72,.06,.13,'#7a482f');oval(.58+j*.061,.33,.7,.024,.029,'#2a2234')}
+    }
     if(passengers?.married){
       const family=[D.partners[passengers.partner][3],...passengers.children.filter((_,n)=>passengers.age-passengers.kids[n]<18).map(k=>k.id)];
       for(let n=family.length-1;n>=0;n--){
@@ -253,10 +264,10 @@ const World = (() => {
     const start=L.forkAt(v);
     if(!side||start===undefined)return mid(v);
     const d=v-start;
-    return mid(v)-Math.min(1,d/2.5,(L.SPAN-d)/2.5)*(4.1+.38*Math.sin(v*.36));
+    return mid(v)+(side===2?1:-1)*Math.min(1,d/2.5,(L.SPAN-d)/2.5)*(4.1+.38*Math.sin(v*.36));
   }
   function point(p,v){
-    if(v>408&&v<434&&p.route==='summit')return [v*1.48,mid(408)+(mid(434)-mid(408))*(v-408)/26-5*Math.sin(Math.PI*(v-408)/26)];
+    if(v>408&&v<434&&p.route==='summit')return [v*1.48,mid(408)+(mid(434)-mid(408))*(v-408)/26-11.4*Math.sin(Math.PI*(v-408)/26)];
     return [v*1.48,roadZ(v,L.activePath(p,v)?.lane)];
   }
   const river=v=>[35,80,135,178,217,269,302,365,391,413].some(n=>Math.abs(v-n)<1.85);
@@ -284,6 +295,35 @@ const World = (() => {
       tube(x,z,2.51,.7,1.22,'#fffffe',.01,9);
     }else{
       house(x,z,1.18,3,biome(i));house(x+1.6,z+.5,.88,1,biome(i));
+    }
+  }
+  function theme(x,z,k){
+    if(k===0){landmark(x,z,52);return}
+    if(k===1||k===3){
+      for(let i=-1;i<=1;i++){
+        const h=i?1.5:2.42;
+        block(x+i,z,0,.92,.9,h,k===1?'#6195bd':'#b476dd');
+        for(let a=.24;a<h-.12;a+=.45)block(x+i,z+.46,a,.7,.02,.24,'#b7edfd');
+      }
+      if(k===3){tube(x,z,2.42,.08,.83,'#f6785e');face(x,z,3.25,.24,.22,'#fff2ab')}
+    }else if(k===2){
+      tube(x,z,0,1.53,2.14,'#8e6463',.47,9);tube(x,z,2.14,.49,.14,'#fc6234',.4);
+      for(let j=0;j<3;j++)face(x+j*.17,z,2.68+j*.51,.22+j*.099,.26,'#f0ece2');
+      for(let j=0;j<3;j++)tube(x+1.7+j*.5,z,.02,.19,.63+.18*j,'#e5cd92');
+    }else if(k===4){
+      shadow(x,z,1.14);
+      block(x,z,1.42,.48,3.1,.42,'#fffdf6');face(x,z+1.5,1.65,.23,.22,'#39abd0');
+      block(x,z,1.45,3.62,.67,.1,'#f95b69');block(x,z-1.24,1.49,1.54,.43,.19,'#fffefd');block(x,z-1.36,1.77,.13,.53,.58,'#f95b69');
+    }else{
+      const [a,b]=proj(x,z,1.31);
+      ctx.save();ctx.translate(a,b);
+      ctx.strokeStyle='#ff647d';ctx.lineWidth=.087*u;
+      ctx.beginPath();ctx.arc(0,0,1.15*u,0,TAU);ctx.stroke();
+      for(let j=0;j<8;j++){
+        const dx=Math.cos(j*TAU/8)*u*1.13,dy=Math.sin(j*TAU/8)*u*1.13;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(dx,dy);ctx.stroke();
+        ctx.fillStyle=['#f95678','#ffdc52','#46bed2'][j%3];ctx.fillRect(dx-.18*u,dy-.18*u,.36*u,.36*u);
+      }ctx.restore();
     }
   }
   function riverEdge(v,side){
@@ -317,6 +357,15 @@ const World = (() => {
       }
       for(const side of [-1,1]){
         const z=mid(v)+side*(5.94+.45*noise(340+v)),index=(v+502)*2+side;
+        const fork=L.forkAt(v);
+        if(fork!==undefined){
+          const j=v-fork;
+          if(side===1&&(j===5||j===6&&river(v-1)))add(x,z+.4,()=>theme(x,z+.4,L.forks.indexOf(fork)));
+          if(side===-1&&j===4)add(x,z,()=>theme(x,z,5));
+          if(side===-1&&j===8)add(x,z,()=>{house(x,z,.94,1,0);tube(x,z,1.22,.39,1,'#fff');tube(x,z,2.2,.43,.65,'#eb6e84',.03)});
+          if(side===-1&&j%2===1)add(x,z,()=>{tree(x,z,.69,index,b);face(x,z,.91,.51,.44,'#ffa6cb')});
+          continue;
+        }
         if(side<0&&v%8===3){add(x,z,()=>landmark(x,z,v));continue}
         if(side<0&&Math.abs((v%8)-3)<=1)continue;
         if(side>0&&v>407)continue;
@@ -326,6 +375,7 @@ const World = (() => {
       }
       if(v>=0&&v<408){
         const side=L.forkAt(v)!==undefined;
+        if(side)continue;
         const z=mid(v)+(side?2.75:(v%2?-2.95:2.9));
         if(v%3===0)add(x,z,()=>house(x,z,.85,v,b));
         else if(v%3===1)add(x,z,()=>tree(x,z,.78,v,b));
@@ -336,7 +386,7 @@ const World = (() => {
     for(const q of players){
       if(!q.home||q.houseAt==null||q.houseAt<lo||q.houseAt>hi)continue;
       const v=q.houseAt,j=houses[v]||0;houses[v]=j+1;
-      const x=X(v)+(j%3-1)*1.65,z=mid(v)+3.8+Math.floor(j/3)*1.3;
+      const x=X(v)+(j%3-1)*1.65,z=mid(v)+(L.forkAt(v)!=null?5.5:3.8)+Math.floor(j/3)*1.3;
       add(x,z,()=>{
         const size=.73+q.home*.15;
         house(x,z,size,q.id,0);
@@ -368,14 +418,21 @@ const World = (() => {
     if(main.length>1)road(main,'#ffbd43');
     for(const start of L.forks){
       if(start>hi||start+L.SPAN<lo)continue;
+      for(const lane of [1,2]){
       const side=[];
       for(let v=Math.max(lo,start);v<=Math.min(hi,start+L.SPAN);v++){
-        const z=roadZ(v,1);side.push([X(v),z]);
-        if(v>start&&v<start+L.SPAN)put(v,z,1,true);
+        const z=roadZ(v,lane);side.push([X(v),z]);
+        if(v>start&&v<start+L.SPAN)put(v,z,lane,true);
       }
-      if(side.length>1)road(side,'#fb729f');
+      if(side.length>1)road(side,lane===1?'#fb729f':'#21b495');
+      }
     }
     if(hi>=408){
+      const cx=X(420),cz=point({route:'summit'},420)[1];
+      for(let j=0;j<17;j++)face(cx+Math.cos(j*2.4)*3.53,cz+Math.sin(j*2.4)*2.17,-.97,1.34,.82,'#e7eaff');
+      tube(cx,cz,-1.37,2.3,1.32,'#8e75cd',3.31,13);
+      tube(cx,cz,-.05,3.32,.09,'#c6abf6',3.33,13);
+      for(let j=-2;j<=2;j++)tube(cx+j*.96,cz-1.9,0,.33,1.5+Math.cos(j),'#ffe177',.07,5);
       const pts=L.cape.filter(i=>i>=408).map(i=>[X(i),point({route:'summit'},i)[1]]);
       road(pts,'#9668eb');
       L.cape.filter(i=>i>408&&i<434).forEach(v=>put(v,point({route:'summit'},v)[1],1,p.route!=='port',true));
@@ -394,7 +451,7 @@ const World = (() => {
     u=Math.max(u,w/(wide?55:37));
     const z=mix(point(p,from)[1],point(p,to)[1],r),x=(at-center)*1.48;
     const [a,b]=proj(x,z);
-    const left=choose?w*.32:w*.46,top=choose?h*.46:h*.47;
+    const left=choose?w*.32:w*.46,top=choose?h*.4:h*.47;
     ctx.save();ctx.translate(left-a,top-b);
     const factor=u/baseU;
     ctx.drawImage(panorama,-panorama.width*factor/2,-panorama.height*factor/2,panorama.width*factor,panorama.height*factor);
@@ -402,12 +459,16 @@ const World = (() => {
       boat((i+1.5)*1.48,7+Math.cos(t*.44),.63,t);
     }
     if(mill&&Math.abs(mill[0]-x)<20)blades(t);
+    if(p.route==='summit'||(p.pos>20&&Math.floor(p.age/4)%4===3)){
+      ctx.save();ctx.resetTransform();ctx.fillStyle=p.route==='summit'?'#16124e70':'#3b28572d';ctx.fillRect(0,0,w*ratio,h*ratio);ctx.restore();
+      for(let j=0;j<55;j++)oval(x-12+noise(j)*24,z-7+noise(j+80)*15,.48,.045+.024*Math.sin(t*3+j),.06,'#fff9c4');
+    }
     if(choose){
-      for(let lane=0;lane<2;lane++){
+      for(let lane=0;lane<3;lane++){
         const v=p.pos+4,[X,Y]=proj((v-center)*1.48,roadZ(v,lane),.62);
         const size=Math.min(1,w/615);
         ctx.save();ctx.translate(X,Y+Math.cos(t*3+lane)*2);ctx.scale(size,size);
-        ctx.fillStyle=lane?'#ff83a9':'#ffc948';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+        ctx.fillStyle=lane===2?'#47dfba':lane?'#ff83a9':'#ffc948';ctx.strokeStyle='#fff';ctx.lineWidth=3;
         ctx.beginPath();ctx.roundRect(-71,-17,142,34,17);ctx.fill();ctx.stroke();
         ctx.font='900 16px "Noto Sans JP",sans-serif';ctx.fillStyle='#19334c';ctx.textAlign='center';ctx.fillText(s.card.options[lane].label,0,6);ctx.restore();
       }
