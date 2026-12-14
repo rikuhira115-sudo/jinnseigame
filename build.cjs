@@ -7,7 +7,9 @@ if (!out.endsWith('.html') || fs.existsSync(out) && fs.realpathSync(out)===fs.re
   throw Error('出力先には index.html 以外の HTML ファイルを指定してください。');
 }
 const html = read('index.html')
+  .replace(/\?v=\d+(?=")/g,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+read('style.css')+'\n</style>')
   .replace(/<script src="([\w-]+\.js)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>');
+if (/<script src=|<link rel="stylesheet"/.test(html)) throw Error('外部ファイルが残っています。');
 fs.writeFileSync(out,html);
 console.log(out);

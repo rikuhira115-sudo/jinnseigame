@@ -12,6 +12,7 @@ assert.equal(L.GOAL,434);
 assert.equal(D.jobs.length,24);
 for(let i=1;i<=10;i++){
   const s=L.create(team(1));
+  step(s,'choose',0);
   step(s,'draw',i);
   const saved=JSON.parse(JSON.stringify(s));
   step(saved,'draw',11-i);step(saved,'stop');step(saved,'arrive');
@@ -20,6 +21,7 @@ for(let i=1;i<=10;i++){
 }
 const stateAt=(pos,age=80)=>{
   const s=L.create(team(2));
+  step(s,'choose',0);
   Object.assign(s.players[0],{pos,age,job:0,cash:800});
   return s;
 };
@@ -72,6 +74,63 @@ for(const route of ['port','summit'])for(const n of [1,7,8,9,10]){
   s.phase='ready';p.pos=433;roll(s,10);assert.equal(p.done,true);assert.equal(p.pos,L.GOAL);
   assert.equal(s.phase,'report');assert.equal(s.card.scene,'sunset');
 }
+// Forks, shared squares, duplicate cards and split prizes.
+assert.equal(L.awards.length,10);
+for(let lane=0;lane<3;lane++){
+  const s=L.create(team(1),true);step(s,'choose',0);step(s,'continue');
+  assert.equal(s.card.grid,'roads');step(s,'choose',lane);
+  const p=L.player(s);
+  assert.equal(L.tileFor(p,97),['heart','work','learn'][lane]);
+  assert.equal(L.activePath(p,143).lane,lane);
+  assert(!L.activePath(p,144));
+}
+{
+  const s=stateAt(106,26);
+  for(const q of s.players)q.items.push(1);
+  roll(s,1);assert(s.card.shared);
+  for(const q of s.players){
+    assert.deepEqual(q.items,[1,1]);assert.equal(L.collection(q),2*D.items[1].value);
+  }
+}
+{
+  const s=L.create(team(3));
+  for(const p of s.players){p.age=91;p.skill=[5,7,8];p.items=[2,2,3];p.done=true;p.pos=434;p.effort=5}
+  s.queue=[];s.phase='report';step(s,'continue');
+  for(const i of [1,2,5,6]){
+    assert.equal(s.card.test.kind,'honor');
+    const prev=s.honors[0];if(prev){step(s,'draw',prev.id+1);assert.equal(s.phase,'spin')}
+    roll(s,i);assert.equal(s.card.honor.winners.length,3);step(s,'continue');
+  }
+  assert.equal(s.phase,'results');
+  for(const p of s.players)assert.equal(p.prize,800000);
+}
+// A zero record still participates, even for all six players. An award
+// interrupting the save must not pay twice when reloaded.
+for(let size=1;size<=6;size++){
+  let s=L.create(team(size));
+  for(const p of s.players)Object.assign(p,{done:true,pos:L.GOAL,age:88});
+  s.queue=[];s.phase='report';step(s,'continue');
+  for(const n of [3,4,5,9]){
+    assert.equal(s.card.test.eligible.length,10-s.honors.length);
+    assert(s.card.test.eligible.includes(n));
+    roll(s,n);
+    assert.equal(s.card.honor.score,0);
+    assert.equal(s.card.honor.winners.length,size);
+    assert.equal(s.card.honor.share,10000/size);
+    s=JSON.parse(JSON.stringify(s));
+    step(s,'continue');
+  }
+  assert.equal(s.phase,'results');
+  for(const p of s.players)assert.equal(p.prize,2400000/size);
+}
+{
+  const s=stateAt(106,24);
+  roll(s,1);assert.equal(s.card.grid,'dates');
+  step(s,'choose',s.card.options.length-1);
+  assert.equal(s.card.scene,'sea');assert.equal(s.vignette,'camera');
+  step(s,'continue');assert.equal(s.card.shared,true);
+  assert.equal(s.card.cast.length,2);
+}
 // Simulate six raw devices, including opposing stick orientations.
 const pads=require('./controls.js');
 const all=Array.from({length:6},(_,i)=>({index:i,id:i%2?'Joy-Con (R)':'Joy-Con (L)',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}));
@@ -120,10 +179,23 @@ for(const adult of [false,true]){
         assert(enabled.includes(idx));step(s,'choose',idx);
       }else if(['ready','spin'].includes(s.phase)){
         if(s.phase==='ready')hand++;
-        step(s,'draw',test===1?10:seq(10)+1);
+        const allowed=s.card?.test?.eligible;
+        step(s,'draw',allowed?allowed[seq(allowed.length)]:test===1?10:seq(10)+1);
       }else step(s,({rolling:'stop',walking:'arrive',report:'continue'})[s.phase]);
     }
     completed++;
+    assert.equal(s.honors.length,4);
+    assert.equal(new Set(s.honors.map(h=>h.id)).size,4);
+    assert.equal(s.players.reduce((x,p)=>x+p.prize,0),2400000);
+    for(const p of s.players){
+      assert.equal(Object.keys(p.paths).length,adult?6:8);
+      assert(!Object.hasOwn(p,'pass'));
+    }
+    for(const h of s.honors){
+      const a=L.awards[h.id];
+      assert.equal(Math.max(...s.players.map(a.score)),h.score);
+      assert.deepEqual(s.players.filter(p=>a.score(p)===h.score).map(p=>p.id),h.winners);
+    }
     assert(s.players.every(p=>p.done&&p.pos===434&&p.route&&p.age>0&&Number.isFinite(L.total(p))));
     const ranks=L.ranking(s);
     assert(ranks.every((p,i)=>!i||L.total(p)<=L.total(ranks[i-1])));
