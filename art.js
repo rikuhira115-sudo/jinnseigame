@@ -280,7 +280,7 @@ const Art=(()=>{
     }
     if(card.shared){
       const ages=card.cast||[p.age];
-      ages.forEach((age,j)=>person(c,j,350+(j-(ages.length-1)/2)*108,248,.92,t+j*.22,'cheer',age));
+      ages.forEach(({age,id},j)=>person(c,id,350+(j-(ages.length-1)/2)*108,248,age<6?.65:.92,t+j*.22,'cheer',age));
       confetti(c,700,280,t,40);return;
     }
     if(card.options?.some(o=>o.e.route)){forkScene(c,t);return}
@@ -289,12 +289,15 @@ const Art=(()=>{
       const dx=70+Math.max(0,1-t)*65;
       person(c,p.id,350-dx,249,1.13,t,scene==='wedding'?'cheer':'wave',p.age,scene==='wedding'?'#324472':null);
       person(c,q,350+dx,249,1.13,t+.55,scene==='wedding'?'wed':'wave',p.age,scene==='wedding'?'#fff':null);
-      if(scene==='baby')person(c,2,350,267,.54,t,'cheer',3);
+      if(scene==='baby'&&card.child)person(c,card.child.id,350,267,.38+Math.min(18,card.child.age)*.032,t,'cheer',card.child.age);
       for(let j=0;j<5;j++)badge(c,'heart',350+sin(j*4+t)*49,137-(t*54+j*28)%138,15+7*(j%3),j%2?'#ff527a':'#ffe4f6',sin(t)*.23);
     }else{
       const run=scene==='park'||scene==='sea';
       const x=scene==='sunset'?350:run?310+sin(t*2)*50:275;
-      person(c,p.id,x,253,p.age<6?.84:1.17,t,party?'cheer':run?'run':'wave',p.age);
+      const working=scene==='city'&&p.job>=0&&p.age<65;
+      const uniform=['#335381','#287e89','#cf6347','#42648e','#a75347','#e87ea5','#fff1cc','#f29038','#ef713a','#4879c4','#e25e9f','#61b4b7','#fff8e6','#5b608c','#61bd58','#982961','#6797b4','#e76442','#675099','#f6fcff','#dddff9','#344560','#5793a4','#ed8532'];
+      person(c,p.id,x,253,p.age<6?.84:1.17,t,party?'cheer':run?'run':'wave',p.age,working?uniform[p.job]:null);
+      if(working)badge(c,['case','star','bag','book','case','leaf','star','book','star','book','heart','heart','star','home','star','star','book','flag','star','heart','star','star','gem','flag'][p.job],x,203,19,D.colors[p.id]);
       if(idx!=null){storyProp(c,idx,t)}
       else if(scene==='babyPlay'){
         for(let j=0;j<3;j++){

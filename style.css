@@ -259,4 +259,27 @@ p{font-weight:660;line-height:1.6;margin:.55em auto .8em;max-width:42em}
   .dialogue p{font-size:12px}.response .choiceBtn{font-size:11px}.theater,.catalog .theater,.spinLayer .theater{top:60px}
   .prizeList{display:none}.spinLayer #wheel{height:100%}.hud .stats{display:none}
 }
+.standings button{min-width:9.6em;gap:.7em}
+.standings small{font-size:.88em;color:#476383;font-weight:800;white-space:nowrap}
+.standings b{font-size:1em}
+.standings .current{background:#fff8d8}
+.roads .choiceBtn:nth-child(1){--lane:#eda018}
+.roads .choiceBtn:nth-child(2){--lane:#ec5182}
 
+.bulletin{position:fixed;top:2.2vh;left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;align-items:center;gap:.62em;background:#143760;
+  color:white;border:2px solid #ffda77;box-shadow:0 4px 0 #173b6077,0 8px 22px #22365042;
+  border-radius:2em;padding:.46em 1.05em .46em .55em;line-height:1.35;
+  width:max-content;max-width:44vw;min-height:4.25em;font-size:clamp(14px,1.9vh,20px);pointer-events:none}
+.bulletin span{border:2px solid white;background:var(--p);border-radius:50%;display:grid;place-items:center;width:2.45em;height:2.45em;flex:none}
+.bulletin svg{width:1.49em;height:1.49em}
+.bulletin b{overflow-wrap:anywhere}
+body:has(#news:not([hidden])) .location{visibility:hidden}
+@media(max-width:1000px){.bulletin{top:8.8vh;font-size:13px;padding:.36em .75em;min-height:0}}
+@media(max-width:740px){
+  .bulletin{top:7.7vh;font-size:12px;max-width:90vw;box-shadow:0 2px 5px #0002}
+  .standings button{min-width:0;padding:.4em .6em}
+  .standings small{font-size:1em}.response .choices.roads{gap:9px}
+  .bulletin span{width:1.9em;height:1.9em}.bulletin svg{width:1.2em;height:1.2em}
+}
+@media(max-height:490px){.bulletin{top:1vh;left:32%;font-size:11px}.bulletin span{display:none}}

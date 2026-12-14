@@ -188,7 +188,7 @@ const World = (() => {
     objs.sort((a,b)=>a.z-b.z).forEach(o=>o.fn());
   }
   const position=(v,start)=>{const k=Math.min(route.length-1,Math.max(0,v-start)),i=Math.floor(k);return route[i].map((n,j)=>mix(n,route[Math.min(route.length-1,i+1)][j],k-i))};
-  function car(x,z,c,i,hop,scale=1){
+  function car(x,z,c,i,hop,scale=1,passengers=null){
     ctx.save();const [a,b]=proj(x,z,.25);ctx.translate(a,b);ctx.scale(scale,scale);
     shadow(0,0,.61,0);ctx.translate(0,-hop*u);
     for(const a of [-1,1])for(const b of [-1,1]){
@@ -199,6 +199,16 @@ const World = (() => {
     block(0,.39,.17,.81,.08,.105,'#fff4da');
     for(const j of [-1,1])face(.35*j,.418,.334,.086,.073,'#fff3b3');
     block(0,-.06,.415,.86,.48,.135,c);
+    if(passengers?.married){
+      const family=[D.partners[passengers.partner][3],...passengers.children.filter((_,n)=>passengers.age-passengers.kids[n]<18).map(k=>k.id)];
+      for(let n=family.length-1;n>=0;n--){
+        const a=(n%2?1:-1)*(n<2?.39:.53),z=n<2?-.26:-.56;
+        block(a,z,.29,.41,.6,.24,c);
+        face(a,z,.76,.202,.2,'#ffd19b');
+        face(a,z-.019,.91,.21,.116,D.colors[family[n]]);
+        for(const j of [-1,1])oval(a+j*.066,z+.195,.76,.021,.032,'#472d29');
+      }
+    }
     // Driver with a coloured cap.
     face(0,-.06,.78,.315,.315,'#ffcf99');
     for(const j of [-1,1])oval(.11*j,.196,.81,.029,.053,'#3b2e35');
@@ -238,14 +248,16 @@ const World = (() => {
     ctx.restore();
   }
   // Continuous mainland. Crossing a region boundary never resets the camera or the car.
-  const laneColor=['#fc7299','#ffad3e','#8474ee'];
   const mid=v=>1.8*Math.sin(v*.244)+1.24*Math.sin(v*.427)+.7*Math.sin(v*.115);
-  const spread=v=>Math.min(1,(v%48)/2.25,(48-v%48)/2.25);
-  const roadZ=(v,lane)=>mid(v)+(lane-1)*spread(v)*(3.75+.59*Math.sin(v*.27+lane*2));
+  function roadZ(v,side){
+    const start=L.forkAt(v);
+    if(!side||start===undefined)return mid(v);
+    const d=v-start;
+    return mid(v)-Math.min(1,d/2.5,(L.SPAN-d)/2.5)*(4.1+.38*Math.sin(v*.36));
+  }
   function point(p,v){
     if(v>408&&v<434&&p.route==='summit')return [v*1.48,mid(408)+(mid(434)-mid(408))*(v-408)/26-5*Math.sin(Math.PI*(v-408)/26)];
-    const lane=L.activePath(p,v)?.lane??1;
-    return [v*1.48,roadZ(v,lane)];
+    return [v*1.48,roadZ(v,L.activePath(p,v)?.lane)];
   }
   const river=v=>[35,80,135,178,217,269,302,365,391,413].some(n=>Math.abs(v-n)<1.85);
   const region=v=>Math.max(0,Math.min(D.regions.length-1,Math.floor(v/24)));
@@ -278,7 +290,7 @@ const World = (() => {
     return mid(v)+side*(7.95+.8*Math.sin(.29*v+side*2.1)+1.12*Math.cos(v*.43+side));
   }
   let panorama,panKey='',baseU=55,center=0;
-  function paintLand(p,anchor,wide){
+  function paintLand(p,anchor,wide,players){
     baseU=wide?36:62;
     const range=wide?28:19,lo=Math.max(-5,anchor-range),hi=Math.min(440,anchor+range);
     center=anchor;u=baseU;
@@ -312,19 +324,27 @@ const World = (() => {
         if(side<0&&v%3===0)add(x,z,()=>house(x,z,.9,index,b));
         else if(side<0||v%2===0)add(x,z,()=>tree(x,z,side>0?.63:1+noise(index)*.57,index,b));
       }
-      if(v>0&&v<384&&spread(v)>.9){
-        for(let j=0;j<2;j++){
-          const z=(roadZ(v,j)+roadZ(v,j+1))/2,index=v*2+j;
-          if(v%4===j)add(x,z,()=>house(x,z,.72,index,b));
-          else if(v%3!==0)add(x,z,()=>tree(x,z,.52+.21*noise(index+102),index,b));
-        }
-      }else if(v>=384&&v<408){
-        for(let side of [-1,1]){
-          const z=mid(v)+side*2.5;
-          if(v%3===0)add(x,z,()=>house(x,z,.82,v,b));
-          else add(x,z,()=>tree(x,z,.77,v,b));
-        }
+      if(v>=0&&v<408){
+        const side=L.forkAt(v)!==undefined;
+        const z=mid(v)+(side?2.75:(v%2?-2.95:2.9));
+        if(v%3===0)add(x,z,()=>house(x,z,.85,v,b));
+        else if(v%3===1)add(x,z,()=>tree(x,z,.78,v,b));
+        else if(side&&Math.abs(mid(v)-roadZ(v,1))>3.7)add(x,mid(v)-2,()=>tree(x,mid(v)-2,.49,v,b));
       }
+    }
+    const houses={};
+    for(const q of players){
+      if(!q.home||q.houseAt==null||q.houseAt<lo||q.houseAt>hi)continue;
+      const v=q.houseAt,j=houses[v]||0;houses[v]=j+1;
+      const x=X(v)+(j%3-1)*1.65,z=mid(v)+3.8+Math.floor(j/3)*1.3;
+      add(x,z,()=>{
+        const size=.73+q.home*.15;
+        house(x,z,size,q.id,0);
+        const [a,b]=proj(x,z,size*1.75);
+        ctx.save();ctx.fillStyle=D.colors[q.id];ctx.strokeStyle='white';ctx.lineWidth=u*.045;
+        ctx.beginPath();ctx.roundRect(a-u*.42,b-u*.24,u*.84,u*.48,u*.12);ctx.fill();ctx.stroke();
+        ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+Math.round(u*.31)+'px sans-serif';ctx.fillText('P'+(q.id+1),a,b+u*.115);ctx.restore();
+      });
     }
     const line=(pts,width,color)=>{
       ctx.strokeStyle=color;ctx.lineWidth=u*width;ctx.beginPath();
@@ -334,30 +354,26 @@ const World = (() => {
       for(const [w,c] of [[1.26,'#6b874a99'],[1.13,'#fff8dc'],[.88,color]])line(pts,w,c);
     };
     const put=(v,z,lane,chosen,alt=false)=>{
-      const x=X(v),age=p.age,t=L.tile(v,age,alt?'summit':'',p.paths,lane);
+      const x=X(v),age=p.age+1,t=L.tile(v,age,alt?'summit':'',p.paths,lane,p.track==='college'&&age<22);
       add(x,z,()=>{
         ctx.save();ctx.globalAlpha=chosen?1:.43;
         chip(x,z,0,v,age,t);ctx.restore();
       });
     };
-    for(let start=0;start<384;start+=48){
-      if(start>hi||start+48<lo)continue;
-      const which=p.paths[start]?.lane;
-      for(let lane=0;lane<3;lane++){
-        const pts=[],chosen=which===undefined||which===lane;
-        for(let v=Math.max(lo,start);v<=Math.min(hi,start+48);v++){
-          const z=roadZ(v,lane);pts.push([X(v),z]);
-          if(v%48||lane===1&&v===start)put(v,z,lane,chosen);
-        }
-        if(pts.length>1)road(pts,chosen?laneColor[lane]:'#b5cbbc');
-      }
+    const main=[];
+    for(let v=Math.max(lo,0);v<=Math.min(hi,L.GOAL);v++){
+      main.push([X(v),mid(v)]);
+      put(v,mid(v),0,v<=408||v===434||p.route!=='summit');
     }
-    if(hi>=384){
-      const lane=[];
-      for(let v=Math.max(384,lo);v<=Math.min(hi,434);v++){
-        lane.push([X(v),mid(v)]);put(v,mid(v),1,v<=408||v===434||p.route!=='summit');
+    if(main.length>1)road(main,'#ffbd43');
+    for(const start of L.forks){
+      if(start>hi||start+L.SPAN<lo)continue;
+      const side=[];
+      for(let v=Math.max(lo,start);v<=Math.min(hi,start+L.SPAN);v++){
+        const z=roadZ(v,1);side.push([X(v),z]);
+        if(v>start&&v<start+L.SPAN)put(v,z,1,true);
       }
-      road(lane,'#ffc052');
+      if(side.length>1)road(side,'#fb729f');
     }
     if(hi>=408){
       const pts=L.cape.filter(i=>i>=408).map(i=>[X(i),point({route:'summit'},i)[1]]);
@@ -370,15 +386,15 @@ const World = (() => {
     const p=L.player(s),choose=s.card?.grid==='roads',wide=overview||choose;
     const from=walk?.from??p.pos,to=walk?.to??from,r=walk?.frac??0;
     const at=mix(from,to,r),anchor=Math.round(at/8)*8;
-    const key=[anchor,angle,L.lifeStage(p.age),p.route,JSON.stringify(p.paths),wide].join('/');
-    if(panKey!==key){panKey=key;paintLand(p,anchor,wide)}
+    const key=[anchor,angle,L.lifeStage(p.age+1),p.track==='college'&&p.age+1<22,p.route,s.players.map(q=>q.home+'@'+q.houseAt).join(','),wide].join('/');
+    if(panKey!==key){panKey=key;paintLand(p,anchor,wide,s.players)}
     camera(angle>0?.185:-.23);
     ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);sea(w,h,t);
     u=wide?Math.min(w/29,h/18):Math.min(w/16.4,h/10);
     u=Math.max(u,w/(wide?55:37));
     const z=mix(point(p,from)[1],point(p,to)[1],r),x=(at-center)*1.48;
     const [a,b]=proj(x,z);
-    const left=choose?w*.305:w*.415,top=choose?h*.358:h*.487;
+    const left=choose?w*.32:w*.46,top=choose?h*.46:h*.47;
     ctx.save();ctx.translate(left-a,top-b);
     const factor=u/baseU;
     ctx.drawImage(panorama,-panorama.width*factor/2,-panorama.height*factor/2,panorama.width*factor,panorama.height*factor);
@@ -387,12 +403,13 @@ const World = (() => {
     }
     if(mill&&Math.abs(mill[0]-x)<20)blades(t);
     if(choose){
-      const st=s.card.options[0].e.stage;
-      for(let lane=0;lane<3;lane++){
-        const v=p.pos+3,[X,Y]=proj((v-center)*1.48,roadZ(v,lane),.78);
-        ctx.save();ctx.translate(X,Y+Math.cos(t*3+lane)*2);ctx.fillStyle=laneColor[lane];ctx.strokeStyle='#fff';ctx.lineWidth=3;
-        ctx.beginPath();ctx.roundRect(-64,-17,128,34,17);ctx.fill();ctx.stroke();
-        ctx.font='900 16px "Noto Sans JP",sans-serif';ctx.fillStyle='#19334c';ctx.textAlign='center';ctx.fillText((lane+1)+'　'+L.roads[st][lane][0],0,6);ctx.restore();
+      for(let lane=0;lane<2;lane++){
+        const v=p.pos+4,[X,Y]=proj((v-center)*1.48,roadZ(v,lane),.62);
+        const size=Math.min(1,w/615);
+        ctx.save();ctx.translate(X,Y+Math.cos(t*3+lane)*2);ctx.scale(size,size);
+        ctx.fillStyle=lane?'#ff83a9':'#ffc948';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+        ctx.beginPath();ctx.roundRect(-71,-17,142,34,17);ctx.fill();ctx.stroke();
+        ctx.font='900 16px "Noto Sans JP",sans-serif';ctx.fillStyle='#19334c';ctx.textAlign='center';ctx.fillText(s.card.options[lane].label,0,6);ctx.restore();
       }
     }
     const group={};
@@ -402,7 +419,7 @@ const World = (() => {
       car(ax-center*1.48+(j%3-1)*.48,bz-.59-Math.floor(j/3)*.49,D.colors[q.id],q.id,0,.46);
     }
     oval(x,z,.24,.82+.07*Math.sin(t*5),.58,'#fff19daa');
-    car(x,z,D.colors[p.id],p.id,walk?.hop||.024*Math.sin(t*4),wide?1.12:1);
+    car(x,z,D.colors[p.id],p.id,walk?.hop||.024*Math.sin(t*4),wide?1.12:1,p);
     ctx.restore();
     ctx.save();ctx.translate(left,top-u*1.36-8+Math.sin(t*4)*3);
     ctx.fillStyle=D.colors[p.id];ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-26,-29,52,27,12);ctx.fill();ctx.stroke();
