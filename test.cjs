@@ -236,6 +236,83 @@ for(const [idx,age] of J.dates.entries()){
   assert(F.create(s,1).shared);step(s,'festival',m.points);
   assert(s.players.every(q=>q.wins===1));assert(s.card.festivalResult);
 }
+const C=require('./chapters.js');
+assert.deepEqual(C.marks,['E','D','C','B','A','S']);
+assert.equal(C.commissions.length,D.jobs.length);
+assert.equal(C.tournaments.length,D.projects.length);
+assert.equal(C.detours.length,L.forks.length);
+for(const [g,start] of C.levels.entries()){
+  const p=L.player(stateAt(100,30));
+  p.job=1;p.skill=[start,start,start];
+  assert.equal(C.grade(start),C.marks[g]);
+  assert.equal(C.nextLevel(start),g===5?0:C.levels[g+1]-start);
+  if(g)assert.equal(C.grade(start-1),C.marks[g-1]);
+  for(const stat of [0,1,2])for(const kind of ['contest','promotion','salary','love']){
+    const chance=L.chance(p,kind,stat,{id:0});
+    const wanted=({contest:30,promotion:30,salary:10,love:20})[kind]+10*g;
+    assert.equal(chance.percent,wanted);
+    assert.equal(chance.base+chance.factors.reduce((a,[,n])=>a+n*10,0),wanted);
+    assert.equal(Array.from({length:10},(_,i)=>i+1).filter(k=>k>=chance.target).length*10,wanted);
+  }
+  for(let n=1;n<=10;n++){
+    const s=stateAt(119,24),q=L.player(s);
+    q.skill=[start,0,0];q.joined=20;roll(s,1);
+    assert.equal(s.card.test.target,10-g);
+    roll(s,n);
+    assert.equal(q.cash,800+4*(320+22*n)-740+(n>=10-g?120:0));
+  }
+}
+for(let dates=1;dates<=6;dates++){
+  const s=stateAt(120,26),p=L.player(s);
+  Object.assign(p,{job:1,partner:0,dates,skill:[9,40,40],bond:1+2*dates,togetherSince:23,paths:{120:{lane:1}}});
+  roll(s,1);
+  step(s,'choose',0);
+  assert(s.card.parent);
+  step(s,'reselect');
+  assert(!s.card.parent);
+  step(s,'choose',0);step(s,'choose',0);
+  assert(s.card.test.propose);
+  const target=8-Math.min(4,dates);
+  assert.equal(s.card.test.target,target);
+  const saved=JSON.parse(JSON.stringify(s));
+  roll(saved,target-1);
+  assert.equal(saved.phase,'report');assert(!saved.card.positive);
+  roll(s,target);
+  assert(s.card.options.every(o=>o.e.wedding));
+}
+for(let club=0;club<3;club++)for(const pick of [0,1]){
+  const s=stateAt(46,12),p=L.player(s);p.job=-1;
+  roll(s,1);step(s,'choose',club);
+  assert.equal(p.club,club);
+  assert(s.card.text.includes(['発電機','仲間','せりふ'][club]));
+  Object.assign(p,{age:17,pos:86});s.phase='ready';s.queue=[];
+  roll(s,1);assert.equal(s.card.heading,C.classes[club][3]);
+  assert.equal(s.vignette,C.classes[club][9]);
+  const stat=C.classes[club][10+pick],before=p.skill[stat];
+  step(s,'choose',pick);
+  assert.equal(p.skill[stat],before+2);
+  assert.equal(s.card.text,C.classes[club][6+2*pick]);
+}
+for(const [i,v] of L.forks.entries())for(const b of [0,1]){
+  const s=stateAt(v,34),p=L.player(s);
+  p.paths[v]={lane:2};p.car=3;
+  roll(s,2);step(s,'choose',b);assert.equal(p.promises.length,1);
+  const old=p.cash;
+  s.queue=[];s.phase='ready';roll(s,10);
+  assert.equal(s.card.heading,C.detours[i][b][0]);
+  assert.equal(p.promises.length,0);
+  assert(p.cash-old>=160);assert(s.card.cause.includes('35歳'));
+}
+for(const j of D.jobs)for(const b of [0,1]){
+  const s=stateAt(120,20),p=L.player(s);p.job=j.id;p.joined=20;
+  p.pos=Array.from({length:22},(_,i)=>i+121).find(n=>L.tile(n,21)==='work')-1;
+  roll(s,1);step(s,'choose',b);
+  const old=p.cash;assert(p.project);
+  s.queue=[];s.phase='ready';p.pos=143;roll(s,1);
+  assert(s.card.cause.includes('21歳'));assert(!p.project);
+  if(b===0)assert.equal(p.rank,1);else assert.equal(p.cash-old,460);
+  step(s,'continue');assert.equal(s.card.test.kind,'salary');
+}
 let hand=0,completed=0;
 for(const adult of [false,true]){
   let years=0,normal=0;
@@ -260,8 +337,11 @@ for(const adult of [false,true]){
       if(p.done&&!frozen.has(p.id))frozen.set(p.id,L.base(p));
       if(s.card?.test?.kind==='salary')assert.equal(s.card.test.age,p.age);
       if(s.card?.item!=null)assert(D.items[s.card.item]);
+      if(s.card)assert(!/undefined|NaN/.test(s.card.heading+' '+s.card.text+' '+(s.card.odds||'')));
+      if(s.card?.test?.target)assert(s.card.test.target>=2&&s.card.test.target<=10);
       if(s.phase==='choice'&&s.card.grid==='jobs'&&!s.card.initial)assert(p.age<65&&p.job>=0);
       if(s.phase==='choice'){
+        for(const o of s.card.options)assert(o.label&&!/undefined|NaN/.test(o.label+' '+o.detail)&&(o.e.stat===undefined||[0,1,2].includes(o.e.stat)));
         const enabled=s.card.options.map((o,i)=>o.disabled?-1:i).filter(i=>i>=0);
         const idx=test%2===0?L.cpu(s):enabled[seq(enabled.length)];
         assert(enabled.includes(idx));step(s,'choose',idx);
