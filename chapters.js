@@ -103,10 +103,15 @@ const Chapters=(()=>{
     ['スポーツカー','大会に出かける人向き','大会優勝時にスポンサーがつく'],
     ['キャンピングカー','旅を楽しむ人向き','寄り道から戻ると旅の記事が売れる']
   ];
+  commissions.push(
+    ['仕事のコツを残す','常連さんの輪を広げる','接客の研修会','商店街の朝市でも接客をお願いしたいと依頼が届いた。'],
+    ['撮影技術を磨く','島のお店とコラボ','動画制作の講座','お店を紹介した動画を見た観光協会から、島の紹介動画の依頼が！'],
+    ['練習メニューを作る','親子で楽しめる場を作る','コーチの講習会','隣町のクラブから親子サッカー教室の依頼が届いた。']
+  );
   const paths=[
-    ['大学へ進学','22歳で就職。研究や医療を学ぶ','大学の実習で研究者や医師の仕事に触れた。','大学の実習', [11,16,19,20,22]],
-    ['職人に弟子入り','20歳で就職。現場の技を磨く','工房で毎朝いちばんに道具を並べ、ついに一人で仕上げを任された。','実習先の推薦',[1,4,6,12,13]],
-    ['島々を巡る旅へ','20歳で就職。表現の世界に触れる','旅先の劇団を手伝い、舞台の仲間とまた会おうと約束した。','旅先の縁',[9,10,15,18,21]]
+    ['大学へ進学','22歳で就職。医師・公務員を目指す','大学の実習で病院と役所の仕事に触れた。','大学の実習', [3,19]],
+    ['職人に弟子入り','20歳で就職。料理人を目指す','工房で毎朝いちばんに道具を並べ、ついに一人で仕上げを任された。','実習先の推薦',[12]],
+    ['島々を巡る旅へ','20歳で就職。漫画家を目指す','旅先の劇団を手伝い、舞台の仲間とまた会おうと約束した。','旅先の縁',[9]]
   ];
   const specialty=p=>paths[['college','work','travel'].indexOf(p.track)];
   const marks=['E','D','C','B','A','S'],levels=[0,4,9,15,23,34];
@@ -117,8 +122,8 @@ const Chapters=(()=>{
   const need=(p,j)=>levels[Math.max(0,entry(j)-(specialty(p)?.[4].includes(j.id)?1:0))];
   const charm=j=>Math.ceil((j?.charm||0)/2);
   // Progressive pay raises let a player keep a favourite job instead of always changing.
-  const raise=j=>Math.max(22,Math.round((960-(j.pay+j.unit*5.5))/15));
-  const salary=(p,j,n)=>j.pay+n*j.unit+(p.job===j.id?p.rank*raise(j):0);
+  const raise=j=>j.raise??Math.max(22,Math.round((960-(j.pay+j.unit*5.5))/15));
+  const salary=(p,j,n)=>j.pay+n*j.unit+(n===10?j.hit||0:0)+(p.job===j.id?p.rank*raise(j):0);
   function direction(p){
     if(p.done)return 'ゴール';
     if(p.route)return p.route==='summit'?'星降り岬へ':'思い出の港へ';
@@ -129,6 +134,7 @@ const Chapters=(()=>{
     if(p.age<20)return '20歳で就職';
     if(p.age>=65)return '第二の人生';
     if(p.job<0)return '初めての就職';
+    if(p.job===14)return '35歳でコーチへ';
     if(p.stage>=3)return '65歳で引退';
     const next=Math.min(65,p.joined+9*(p.stage+1));
     return next>=65?'65歳で引退':next+'歳までに次の役職へ';

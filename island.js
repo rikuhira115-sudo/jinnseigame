@@ -57,6 +57,7 @@ const Island=(()=>{
     const base=24*i,split=spine.at(-1);
     const lanes=[spine,[spine[0],...upper,split],[spine[0],...lower,split]];
     lanes.forEach((knots,lane)=>{
+      if(!L.lanes(base).includes(lane))return;
       sample(world(knots),12,1.21,1.09).forEach((pt,k)=>{
         if(!lane)main[base+k]=pt;
         else if(k&&k<12)sides[lane][base+k]=pt;
@@ -93,7 +94,7 @@ const Island=(()=>{
   finish(408,12,[[0,0],[2,4],[5,7],[2.5,10],[6,12.4],[10,12.5],[14,11]]);
   finish(420,12,[[14,11],[19,13.4],[24,13.2],[27,10],[26,5],[23,3],[20,3]]);
   finish(432,2,[[20,3],[18,2],[16,0]]);
-  const capePath=sample([[0,0],[4,-4.7],[8,-6],[13,-5],[16,0]].map(p=>end(...p)),9);
+  const capePath=sample([[0,0],[4,-4.7],[8,-6],[13,-5],[16,0]].map(p=>end(...p)),L.cape.length-L.cape.indexOf(408)-1);
   L.cape.filter(v=>v>=408).forEach((v,k)=>cape[v]=capePath[k]);
   lake(17,12,5,5,3.5);site(17,22,9);peak(17,25,-4,3.15);
   const coast=round([[19,77],[22,65],[8,63],[-1,54],[0,40],[-2,29],[2,17],[18,9],[33,2],[43,-11],[63,-13],[77,-17],[99,-15],[123,-16],[141,-12],[146,0],[144,16],[148,33],[139,41],[144,53],[143,69],[147,81],[135,91],[119,89],[105,94],[91,92],[77,94],[61,91],[43,93],[29,89]],true,8);
@@ -103,7 +104,7 @@ const Island=(()=>{
   for(const lane of [1,2])sides[lane].forEach((pt,v)=>tiles.push({pt,v,lane}));
   cape.forEach((pt,v)=>{if(v!==408&&v!==434)tiles.push({pt,v,lane:3})});
   paths.push([main,'#ffc145']);
-  for(const start of L.forks)for(const lane of [1,2])paths.push([Array.from({length:13},(_,i)=>sides[lane][start+i]||main[start+i]),lane===1?'#ff719d':'#12b899']);
+  for(const start of L.forks)for(const lane of L.lanes(start).slice(1))paths.push([Array.from({length:13},(_,i)=>sides[lane][start+i]||main[start+i]),lane===1?'#ff719d':'#12b899']);
   paths.push([cape.filter(Boolean),'#9865e5']);
   for(let i=0;i<18;i++)places.push(main[24*i+10]);
   return {point,main,tiles,sides,cape,paths,coast,round,lakes,hills,sites,places,distance};

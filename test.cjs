@@ -9,7 +9,7 @@ let seed=130001;
 function seq(n){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed/4294967296*n)}
 assert.throws(()=>L.create(team(7)),RangeError);
 assert.equal(L.GOAL,434);
-assert.equal(D.jobs.length,24);
+assert.equal(D.openings.length,8);
 for(let i=1;i<=10;i++){
   const s=L.create(team(1));
   assert.equal(s.phase,'ready');
@@ -29,12 +29,10 @@ const stateAt=(pos,age=80)=>{
   const s=stateAt(118,26);
   roll(s,9);
   assert.equal(s.players[0].pos,120);
-  assert.equal(s.card.test.kind,'salary');
-  assert.equal(s.players[0].cash,800);
-  roll(s,7);
-  assert.equal(s.players[0].cash,800+(320+7*22)*4-740);
+  assert.equal(s.card.payroll.fixed,true);
+  assert.equal(s.players[0].cash,800+450*4-740);
   step(s,'stop');
-  assert.equal(s.players[0].cash,800+(320+7*22)*4-740);
+  assert.equal(s.players[0].cash,800+450*4-740);
 }
 {
   const s=stateAt(120,24),p=s.players[0];p.paths[120]={lane:1};
@@ -53,14 +51,14 @@ const stateAt=(pos,age=80)=>{
 {
  const s=stateAt(95,19);s.players[0].job=-1;roll(s,1);
  assert.equal(s.card.grid,'jobs');step(s,'choose',0);step(s,'continue');
- assert.equal(s.card.test.age,20);assert(s.card.heading.includes('給料日'));
+ assert(s.card.payroll.fixed);assert(s.card.heading.includes('固定給'));
  const r=stateAt(311,64);roll(r,1);assert(r.card.notice);step(r,'continue');
  assert.equal(r.card.heading,'年金の日');
  const u=stateAt(95,19);Object.assign(L.player(u),{job:-1,track:'college'});roll(u,1);
  assert.equal(u.card.heading,'学生の生活費');
 }
 {
- const s=stateAt(159,29);roll(s,1);assert.equal(s.card.test.kind,'treasure');
+ const s=stateAt(147,29);roll(s,1);assert.equal(s.card.test.kind,'treasure');
  roll(s,10);assert.equal(L.player(s).items.length,1);step(s,'continue');
  assert.equal(s.card.heading,'転職フェア');
  const t=stateAt(2,1);roll(t,2);roll(t,10);assert.notEqual(t.card.item,7);
@@ -70,7 +68,7 @@ const stateAt=(pos,age=80)=>{
  step(s,'brake',7);const n=s.value;assert(n>=1&&n<=10);
  step(s,'brake',8);assert.equal(s.value,n);step(s,'stop');assert.equal(s.last,n);
 }
-for(const route of ['port','summit'])for(const n of [1,7,8,9,10]){
+for(const route of ['port','summit'])for(const n of [1,2,3,4,5,6,7,8,9,10]){
   const s=stateAt(405);
   const p=s.players[0];
   roll(s,7);assert.equal(p.pos,408);roll(s,5);step(s,'continue');
@@ -80,18 +78,25 @@ for(const route of ['port','summit'])for(const n of [1,7,8,9,10]){
   if(route==='summit'){
     assert.equal(p.items.length,4);step(s,'choose',0);assert.equal(p.route,'');
     step(s,'choose',1);step(s,'choose',1);assert.deepEqual(p.items,[]);
-    assert.equal(L.trail(p,50,false).length,9);
-    assert.deepEqual(L.trail({...p,pos:420}),[430,431,432,433,434]);
+    assert.deepEqual(L.trail(p,50,false),[417,420,432,434]);
+    assert.deepEqual(L.trail({...p,pos:420}),[432]);
     assert.notEqual(L.tile(432,p.age,p.route),'pay');
   }else{assert.equal(p.items.length,4);assert.equal(L.trail(p,50,false).length,26)}
   assert.equal(p.route,route);
-  s.phase='ready';p.pos=417;
-  const before=L.total(p);s.players[1].cash=before+10000;
-  roll(s,9);assert.equal(p.pos,420);
-  if(route==='summit')roll(s,n);
-  assert.equal(L.total(p)-before,route==='port'?1500:50+({8:4000,9:7000,10:10000}[n]||0));
-  if(route==='summit'){const cash=p.cash;s.phase='ready';roll(s,3);assert.equal(p.pos,432);assert.equal(p.cash,cash);assert.notEqual(s.card.test?.kind,'salary')}
-  s.phase='ready';p.pos=433;roll(s,10);assert.equal(p.done,true);assert.equal(p.pos,L.GOAL);
+  const before=L.total(p);
+  if(route==='summit'){
+    for(const [i,pos] of [417,420,432].entries()){
+      s.phase='ready';step(s,'startSpin');assert.equal(s.phase,'walking');step(s,'arrive');
+      assert.equal(p.pos,pos);assert.equal(s.card.test.target,6);assert.equal(s.card.test.kind,'summit');
+      roll(s,n);assert.equal(p.attempts,i+1);
+      assert.equal(L.total(p)-before,n>=6?10000*(i+1):0);
+      assert.deepEqual(s.queue,[]);assert.deepEqual(p.items,[]);
+    }
+  }else{
+    s.phase='ready';p.pos=417;roll(s,9);assert.equal(p.pos,420);
+    assert.equal(L.total(p)-before,1500);p.pos=433;
+  }
+  s.phase='ready';roll(s,10);assert(p.done);assert.equal(p.pos,L.GOAL);
   assert.equal(s.phase,'report');assert.equal(s.card.scene,'sunset');
 }
 // Forks, shared squares, duplicate cards and split prizes.
@@ -106,7 +111,7 @@ for(const v of L.forks){
   assert.equal(L.tileFor(p,v+12),L.tileFor({age:30},v+12));
 }
 for(let lane=0;lane<2;lane++){
-  const s=stateAt(119,24);roll(s,3);roll(s,5);step(s,'continue');
+  const s=stateAt(119,24);roll(s,3);step(s,'continue');
   if(s.card.grid==='dates'){step(s,'choose',s.card.options.length-1);step(s,'continue')}
   assert.equal(s.card.grid,'roads');step(s,'choose',lane);
   const p=s.players[0];
@@ -186,8 +191,8 @@ for(let i=0;i<6;i++){
 session.players[1].cpu=true;
 assert.equal(pads.assignment(session,6),4);
 session.control='share';assert.equal(pads.assignment(session,6),0);
-const J=require('./journey.js'),F=require('./festival.js');
-assert.equal(D.items.length,67);
+const J=require('./journey.js'), Q=require('./quiz.js');
+assert.equal(D.items.length,70);
 assert.equal(J.careers.length,D.jobs.length);
 for(const gender of [0,1]){
   const team6=team(6).map(p=>({...p,gender}));
@@ -205,13 +210,13 @@ for(let n=0;n<D.jobs.length;n++){
   for(let i=0;i<3;i++){
     s.phase='report';p.age=29+i*9;s.queue=['milestone'];step(s,'continue');
     assert.equal(L.role(p),J.careers[n][i]);assert.equal(p.rank,i+1);
-    if(i===2)assert.equal(s.card.item,32+n);
+    if(i===2)assert.equal(s.card.item,n<24?32+n:67+n-24);
   }
 }
 for(const [k,v] of L.forks.entries()){
   const s=stateAt(v,30),p=L.player(s);p.paths[v]={lane:2};
   assert.equal(L.tileFor(p,v+1),'detour');assert.equal(L.tileFor(p,v+12),L.tileFor({...p,paths:{}},v+12));
-  roll(s,1);step(s,'choose',0);assert.equal(s.card.item,56+k);
+  roll(s,1);step(s,'choose',0);assert.equal(s.card.item,undefined);
 }
 {
   const s=L.create([{name:'a'},{name:'b'}]);
@@ -221,21 +226,42 @@ for(const [k,v] of L.forks.entries()){
   assert.deepEqual(s.players[0].items,[0,1]);assert.deepEqual(s.players[1].items,[1,0]);
   assert.equal(sum,s.players.reduce((v,p)=>v+L.total(p),0));
 }
-for(const [idx,age] of J.dates.entries()){
-  const s=L.create(team(6).map(v=>({...v,cpu:false})),false,'personal');
-  s.players.forEach(p=>{p.age=age;p.firstRoll=5});s.last=6;s.phase='report';s.queue=['festival'];step(s,'continue');
-  const m=F.create(s,6);m.start=0;
-  assert.equal(m.game,idx%6);assert.equal(F.playing(m).length,6);
-  for(const id of m.ids){
-    m.t=[682,969,100,850,2030,962][m.game];
-    assert(F.hit(m,id));assert(!F.hit(m,id));
-    if(m.game===2){m.t=350;F.hit(m,id);m.t=620;F.hit(m,id)}
-    if(m.game===3){m.t=2550;F.hit(m,id);m.t=4250;F.hit(m,id)}
-    assert(m.points[id]>=90);
-  }
-  assert(F.create(s,1).shared);step(s,'festival',m.points);
-  assert(s.players.every(q=>q.wins===1));assert(s.card.festivalResult);
+for(const correct of [true,false]){
+  const s=stateAt(135,23),p=L.player(s);
+  roll(s,1);assert.equal(s.phase,'choice');assert.equal(s.card.options.length,2);
+  assert(s.card.quiz);assert(!s.card.brief);
+  const pick=s.card.options.findIndex(o=>(o.label===s.card.quiz.answer)===correct);
+  step(s,'choose',pick);assert(s.card.explanation);assert.equal(s.card.positive,correct);
+  assert.equal(p.cash,correct?880:800);assert.equal(p.skill[0],correct?2:0);
 }
+assert(Q.bank.length>=30);
+for(const id of [0,3,19,26]){
+  const s=stateAt(143,54),p=L.player(s);
+  p.job=id;p.joined=54;p.kids=[30,28,41];
+  p.children=['料理人','絵本作家','音楽家'].map((dream,i)=>({name:'子'+i,dream}));
+  roll(s,2);assert.equal(s.card.child.age,25);step(s,'continue');
+  assert.equal(s.card.payroll.fixed,true);
+  assert.equal(s.card.payroll.kids,4*(410+325));
+  assert.equal(p.cash,800+4*(D.jobs[id].pay+410+325)-740);
+  const saved=L.resume(JSON.parse(JSON.stringify(s)));step(saved,'continue');
+  assert.equal(L.player(s).cash,p.cash);assert.equal(saved.players[0].cash,p.cash);
+}
+{
+  const s=stateAt(167,34),p=L.player(s);
+  p.job=14;p.joined=20;p.rank=2;roll(s,9);
+  assert.equal(p.job,26);assert.equal(p.rank,0);assert(s.card.notice);
+  step(s,'continue');assert(s.card.payroll.fixed);assert.equal(p.cash,800+425*4-740);
+}
+for(const id of [9,12,14,24,25])for(const n of [1,5,9,10]){
+  const s=stateAt(143,24),p=L.player(s);p.job=id;p.joined=20;
+  roll(s,3);assert.equal(s.card.test.kind,'salary');roll(s,n);
+  const j=D.jobs[id];assert.equal(p.cash,800+4*(j.pay+n*j.unit+(n===10?j.hit||0:0))-740+(n===10?120:0));
+}
+for(const pos of L.forks){
+  const s=stateAt(pos-1,27);roll(s,1);step(s,'continue');
+  assert.equal(s.card.grid,'roads');assert.deepEqual(s.card.options.map(o=>o.e.lane),L.lanes(pos));
+}
+assert.equal(L.forks.filter(v=>L.lanes(v).length===2).length,4);
 const C=require('./chapters.js');
 assert.deepEqual(C.marks,['E','D','C','B','A','S']);
 assert.equal(C.commissions.length,D.jobs.length);
@@ -256,10 +282,10 @@ for(const [g,start] of C.levels.entries()){
   }
   for(let n=1;n<=10;n++){
     const s=stateAt(119,24),q=L.player(s);
-    q.skill=[start,0,0];q.joined=20;roll(s,1);
+    q.job=9;q.skill=[start,0,0];q.joined=20;roll(s,1);
     assert.equal(s.card.test.target,10-g);
     roll(s,n);
-    assert.equal(q.cash,800+4*(320+22*n)-740+(n>=10-g?120:0));
+    assert.equal(q.cash,800+4*(240+72*n+(n===10?900:0))-740+(n>=10-g?120:0));
   }
 }
 for(let dates=1;dates<=6;dates++){
@@ -311,19 +337,19 @@ for(const j of D.jobs)for(const b of [0,1]){
   s.queue=[];s.phase='ready';p.pos=143;roll(s,1);
   assert(s.card.cause.includes('21歳'));assert(!p.project);
   if(b===0)assert.equal(p.rank,1);else assert.equal(p.cash-old,460);
-  step(s,'continue');assert.equal(s.card.test.kind,'salary');
+  step(s,'continue');if(j.unit)assert.equal(s.card.test.kind,'salary');else assert(s.card.payroll.fixed);
 }
 // The map, forecasts and actual movement all use the same coordinates and stop rule.
 {
   const A=require('./island.js');
   assert.equal(A.main.length,L.GOAL+1);
-  assert.equal(A.tiles.length,575);
+  assert.equal(A.tiles.length,526);
   for(const [i,{pt,v,lane}] of A.tiles.entries()){
     const p={paths:{},route:lane===3?'summit':'',age:35};
     if(lane===1||lane===2)p.paths[L.forkAt(v)]={lane};
     assert.deepEqual(A.point(p,v),pt);
     const type=L.tileFor(p,v);
-    assert.equal(L.mandatory(type),v===L.GOAL||v===420||(v>0&&v%24===0&&lane!==3));
+    assert.equal(L.mandatory(type),lane===3||v===L.GOAL||v===420||(v>0&&v%24===0&&lane!==3));
     for(const other of A.tiles.slice(i+1)){
       assert(A.distance(pt,other.pt)>1.24,'Overlapping spaces '+v+' and '+other.v);
     }
@@ -336,7 +362,7 @@ for(const j of D.jobs)for(const b of [0,1]){
       assert(!path.slice(0,-1).some(k=>L.mandatory(L.tileFor(p,k))));
     }
   }
-  for(const i of L.forks)for(const lane of [1,2]){
+  for(const i of L.forks)for(const lane of L.lanes(i).slice(1)){
     const p={paths:{[i]:{lane}}};
     assert.deepEqual(A.point(p,i),A.main[i]);
     assert.deepEqual(A.point(p,i+L.SPAN),A.main[i+L.SPAN]);
@@ -345,6 +371,8 @@ for(const j of D.jobs)for(const b of [0,1]){
   for(let i=0;i<17;i++){
     const types=Array.from({length:24},(_,k)=>L.tile(i*24+k,28));
     assert.equal(types.filter(t=>t==='cash').length,2);
+    assert.equal(types.filter(t=>t==='find').length,1);
+    assert.equal(types.filter(t=>t==='quiz').length,1);
   }
   for(const [age,gain] of [[3,1],[9,3],[23,30],[66,30]]){
     const s=stateAt(7,age),p=L.player(s),prior=p.cash;
@@ -352,6 +380,30 @@ for(const j of D.jobs)for(const b of [0,1]){
     roll(s,1);assert(s.card.windfall);assert.equal(p.cash,prior+gain);
     const loaded=JSON.parse(JSON.stringify(s));step(loaded,'continue');assert.equal(loaded.players[0].cash,prior+gain);
   }
+}
+// A normal birthday does not silently give out a card or train a stat.
+{
+  const s=stateAt(0,0),p=L.player(s);
+  roll(s,1);assert(s.card.brief);assert.deepEqual(p.skill,[0,0,0]);assert.deepEqual(p.items,[]);
+  for(const job of [0,24]){
+    const u=stateAt(100,24),q=L.player(u);q.job=job;
+    u.queue=['memory'];u.phase='report';step(u,'continue');step(u,'choose',1);
+    assert.equal(q.skill[0],job===24?3:2);
+  }
+}
+{
+  const s=stateAt(383,79),p=L.player(s);
+  p.kids=[38];p.children=[{name:'なつ',dream:'音楽家'}];
+  roll(s,1);assert.equal(s.card.test.kind,'salary');roll(s,4);
+  assert.equal(p.cash,800+580+32*4-480+350*4);
+  assert.equal(p.childEarnings,1400);
+}
+// V8 saves resume at a valid decision, never at the removed timed activity.
+{
+  const s=stateAt(135,30);delete s.rules;s.phase='report';s.card={mini:{}};s.queue=['festival','career'];
+  L.resume(s);assert.equal(s.card.grid,'jobs');
+  assert.deepEqual(s.card.options.filter(o=>o.e.job!=null).map(o=>o.e.job),D.openings);
+  const before=JSON.stringify(s);assert.equal(JSON.stringify(L.resume(s)),before);
 }
 let hand=0,completed=0;
 for(const adult of [false,true]){
@@ -402,7 +454,8 @@ for(const adult of [false,true]){
       assert(p.origins.every(o=>o.source&&o.age<=p.age));
       assert(p.reel.at(-1).scene==='sunset');
       assert(p.reel.every((r,i)=>!i||r.age>=p.reel[i-1].age));
-      assert.equal(new Set(s.festivals).size,s.festivals.length);
+      assert(!p.discovered);
+      if(p.route==='summit'){assert.equal(p.attempts,3);assert.equal(p.items.length,0);assert([0,1,2,3].includes(p.award/10000))}
       assert.equal(frozen.get(p.id),L.base(p));
       assert.equal(p.kids.length,p.children.length);
       assert.equal(p.turns,p.age-(adult?20:0));

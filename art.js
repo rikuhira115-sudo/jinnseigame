@@ -55,9 +55,17 @@ const Art=(()=>{
     g.addColorStop(0,'#ffffff40');g.addColorStop(.6,'#ffffff00');g.addColorStop(1,'#3616393b');
     oval(c,x,y,r,r,col);oval(c,x,y,r,r,g);
   }
+  professions.push('#13ad97','#fa4f65','#2e5797');
   function profession(c,k,x,y,s){
     c.save();c.translate(x,y);c.scale(s,s);
-    if([6,12].includes(k)){
+    if(k===24){
+      rect(c,-44,-147,88,16,'#008a83',7);rect(c,-36,-138,85,8,'#5ae7ce',5);rect(c,-18,-54,36,25,'#fff6d5',5);
+    }else if(k===25){
+      for(const d of [-1,1])rect(c,d*47-8,-116,16,28,'#212e58',7);
+      rect(c,-19,-57,38,24,'#dd233c',7);poly(c,'#fff',-5,-53,9,-45,-5,-37);
+    }else if(k===26){
+      rect(c,-44,-145,88,16,'#24385d',6);rect(c,-39,-136,91,8,'#5989da',3);polish(c,0,-47,8,'#ffdc64');
+    }else if([6,12].includes(k)){
       for(let i=-1;i<2;i++)polish(c,i*23,-155+(i?5:0),20,'#fffefa');
       rect(c,-33,-151,66,23,grad(c,-151,25,'#fff','#e8d7bd'),5);
     }else if([1,8,13,17].includes(k)){
@@ -394,7 +402,7 @@ const Art=(()=>{
       const working=scene==='city'&&p.job>=0&&p.age<65;
       const uniform=professions;
       person(c,p.id,x,253,p.age<6?.84:1.17,t,party?'cheer':run?'run':'wave',p.age,working?uniform[p.job]:null,p.gender);
-      if(working)badge(c,['case','star','bag','book','case','leaf','star','book','star','book','heart','heart','star','home','star','star','book','flag','star','heart','star','star','gem','flag'][p.job],x,203,19,D.colors[p.id]);
+      if(working)badge(c,['case','star','bag','book','case','leaf','star','book','star','book','heart','heart','star','home','star','star','book','flag','star','heart','star','star','gem','flag','bag','star','leaf'][p.job],x,203,19,D.colors[p.id]);
       if(working)profession(c,p.job,x,253-1.17*(party?Math.abs(Math.sin(t*6+p.id))*12:Math.cos(t*3+p.id)*2),1.17);
       if(card.flash&&t<1.45){
         rect(c,405,36,182,207,'#fff8dc',6);rect(c,414,44,164,153,'#f8c482',6);person(c,p.id,495,193,.82,1,'wave',card.flash.age,null,p.gender);

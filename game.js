@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  if(typeof Chapters==='undefined'||typeof makeDeck==='undefined'||typeof Journey==='undefined'||typeof Theater==='undefined'||typeof Festival==='undefined'||typeof LifeData==='undefined'||typeof Episodes==='undefined'||typeof Life==='undefined'||
+  if(typeof Chapters==='undefined'||typeof makeDeck==='undefined'||typeof Journey==='undefined'||typeof Theater==='undefined'||typeof IslandQuiz==='undefined'||typeof LifeData==='undefined'||typeof Episodes==='undefined'||typeof Life==='undefined'||
     typeof World==='undefined'||typeof Art==='undefined'||typeof LifePads==='undefined'){
     const target=document.getElementById('app');
     target.innerHTML='<div class="veil"><section class="panel"><h2>読み込みが途中で止まりました</h2><p>ゲームのデータをもう一度読み込みます。</p><button class="primary">再読み込み</button></section></div>';
@@ -14,10 +14,10 @@
   const fmt=L.money,who=()=>L.player(s);
   let jobPage=0,shortDays=load('life-fast-days')!==false,rememberFocus=null;
   let fireworksAt=null;
-  let observing=false,rapid=false,movie=null,mini=null,finale=false;
-  const festivalOn=()=>s?.card?.mini&&!observing&&s.card.mini.ids.some(i=>!s.players[i].cpu);
+  let observing=false,rapid=false,movie=null,finale=false;
+
   const ceremony=()=>s?.card?.test?.kind==='honor'||!!s?.card?.honor;
-  const automatic=()=>s&&!movie&&!finale&&!festivalOn()&&s.phase!=='results'&&(ceremony()?observing:who().cpu);
+  const automatic=()=>s&&!movie&&!finale&&s.phase!=='results'&&(ceremony()?observing:who().cpu);
   function startDemo(size=6,instant=false){
     observing=true;rapid=true;page='play';cpuFast=true;
     s=L.create(members.slice(0,size).map((m,i)=>({name:D.names[i],cpu:true})),params.get('start')==='20');
@@ -26,13 +26,9 @@
   }
   function load(k=key){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
   function save(k=key,value=s){if(observing&&k===key)return;try{
-    if(k===key&&s){
-      let fresh=false;
-      for(const p of s.players)if(!p.cpu)for(const id of p.discovered)if(!gallery.has(id)){gallery.add(id);fresh=true}
-      if(fresh)localStorage.setItem('life-gallery',JSON.stringify([...gallery]));
-    }
+
     localStorage.setItem(k,JSON.stringify(value))}catch{notify('このブラウザでは保存できません')}}
-  const gallery=new Set(load('life-gallery')||[]);
+
   let noticeTimer;
   function notify(text){$('notice').textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',3200)}
   let count=2,adult=false,control='personal',s=null,page='title',overlay='',sound=true,fast=false,cpuFast=true;
@@ -73,7 +69,7 @@
       '<div class="logo" aria-label="LIFE 人生の選択"><div class="sunburst"></div><div class="logoLetters" aria-hidden="true">'+
       [...'LIFE'].map((x,i)=>'<span style="--i:'+i+'">'+x+'</span>').join('')+'</div><h1><i>★</i> 人生の選択 <i>★</i></h1></div>'+
       '<div class="titleMenu">'+(can&&prev.phase!=='results'?primary('resume',icon('flag')+'つづきから'):primary('setup',icon('play')+'はじめから'))+
-      (can?(prev.phase==='results'?btn('resume',icon('trophy')+'前回の結果','white'):btn('setup',icon('play')+'はじめから','white')):'')+'<div class="subMenu">'+btn('help',icon('book')+'遊び方','white')+btn('gallery',icon('cards')+'図鑑 '+gallery.size+' / '+D.items.length,'white')+'</div></div></div>'+
+      (can?(prev.phase==='results'?btn('resume',icon('trophy')+'前回の結果','white'):btn('setup',icon('play')+'はじめから','white')):'')+'<div class="subMenu">'+btn('help',icon('book')+'遊び方','white')+'</div></div></div>'+
       '<div class="caption">'+icon('pad')+' 1〜6人　・　CPU対戦対応</div><canvas id="titleFriends" width="980" height="440"></canvas></div>';
   }
   function setup(){
@@ -109,7 +105,7 @@
     tickerTimer=setTimeout(()=>{bar.hidden=true},observing&&rapid?850:2050);
   }
   function mapInfo(p){
-    const loc=p.route==='summit'?'星降り岬':D.regions[Math.floor(p.pos/24)][0],label=L.roadTitle(p);
+    const loc=p.route==='summit'?'星降り岬':D.regions[Math.floor(p.pos/24)][0],label=p.route==='summit'?'挑戦 '+(p.attempts||0)+' / 3　獲得 '+fmt(p.award):L.roadTitle(p);
     return '<div class="location">'+icon('map')+'<div>'+esc(loc)+' <small>'+p.pos+' / '+L.GOAL+' マス</small>'+(label?'<b>'+label+'</b>':'')+'</div>'+
       '<div class="progress"><div style="width:'+(p.pos/L.GOAL*100)+'%"></div></div></div>';
   }
@@ -133,11 +129,18 @@
 
   const Deck=makeDeck({icon,btn,esc,portrait,fmt,cardView});
   function tokens(){document.querySelectorAll('[data-token]').forEach(c=>Art.token(c,+c.dataset.token))}
+  function paySlip(pay){
+    const {lines,lead,change}=pay;
+    return '<section class="paySlip"><header>'+icon('coin')+' 収入の明細 <small>'+(lead||'所持金に反映済み')+'</small></header><div class="payRows">'+
+      lines.map(([k,v])=>'<div><span>'+esc(k)+'</span><b class="'+(v<0?'minus':'')+'">'+L.signed(v)+'</b></div>').join('')+
+      '</div><footer>今回の手取り <b>'+L.signed(change)+'</b></footer></section>';
+  }
+  function quizView(c){
+    const mark=c.quiz?'？':c.positive?'○':'×';
+    return '<div class="quizBoard"><span>'+mark+'</span><strong>'+esc(c.quiz?c.text:c.heading)+'</strong></div>';
+  }
   function game(){
-    if(festivalOn()){
-      mini??=Festival.create(s,padCount);
-      root.innerHTML='<div class="playLayer festival">'+Festival.view(mini,s,esc,icon)+'</div>';return;
-    }
+
     const p=who(),c=s.card,ready=s.phase==='ready',walking=s.phase==='walking',rolling=s.phase==='rolling';
     const spin=rolling||s.phase==='spin',move=rolling?s.moving:ready;
     const map=ready||walking||c?.grid==='roads',auto=automatic();
@@ -145,12 +148,12 @@
     let html=ceremony()?'':map?status(p)+mapInfo(p)+standings():Deck.top(p);
     if(ready){
       const path=L.trail(p,10),ahead=L.trail(p,L.INTERVAL),dist=ahead.length,next=ahead.at(-1);
-      const target=next===L.GOAL?'ゴール':next===420?'ルートの目的地':next===408?'最後の分岐':L.forks.includes(next)?'寄り道の分岐':'収入マス';
+      const target=next===L.GOAL?'ゴール':p.route==='summit'?'逆転の挑戦':next===420?'記念盾':next===408?'最後の分岐':L.forks.includes(next)?'寄り道の分岐':'収入マス';
       const controls=padCount?'パッド '+(assigned()+1)+' で決定':'Enter / Space で決定';
       html+='<div class="mapTools">'+btn('island',icon('map')+' 島全体','white atlasButton','aria-label="島全体のマップ" title="島全体のマップ（M）"')+btn('zoom','⤢','circle','aria-label="周囲を広く見る・元に戻す" title="周囲を広く見る・元に戻す"')+btn('turn','↻','circle','aria-label="視点を回す"')+ico('guide','list','進行方向とマス一覧')+'</div>'+
         '<div class="routeDock" style="--p:'+D.colors[p.id]+'"><div class="forecastBox"><div class="routeLead"><b>'+s.year+'年目　'+esc(p.name)+'の番</b><span>'+target+'まで <strong>'+dist+'</strong> マス</span></div>'+
         '<div class="trackForecast">'+path.map((pos,i)=>{const t=L.tileFor(p,pos),[title,k,col]=D.types[t]||['ゴール','flag','#e3535b'];return '<span '+tileMark(t,pos)+' style="--tile:'+col+'"><i>'+icon(k)+'</i><b>'+(i+1)+'</b><small>'+(t==='gift'?'記念品':title)+'</small></span>'}).join('')+'</div></div>'+
-        '<div class="turnAction">'+(auto?'<div class="cpuBar">'+icon('fast')+' CPUの手番</div>':primary('roll','<canvas id="miniWheel" width="168" height="168"></canvas><span>回す<small>'+controls+'</small></span>'))+'</div></div>';
+        '<div class="turnAction">'+(auto?'<div class="cpuBar">'+icon('fast')+' CPUの手番</div>':p.route==='summit'?primary('roll',icon('flag')+(p.attempts===3?'ゴールへ':'次の挑戦へ')):primary('roll','<canvas id="miniWheel" width="168" height="168"></canvas><span>回す<small>'+controls+'</small></span>'))+'</div></div>';
     }else if(walking){
       html+='<div class="walkBar">'+esc(p.name)+'　あと <span id="steps">'+L.trail(p,s.last).length+'</span> マス</div>';
     }else if(spin){
@@ -177,11 +180,11 @@
       const first=visible.find(x=>!x.o.disabled)?.i;
       const options=visible.map(({o,i},n)=>Deck.option(o,i,p,c,auto,first,n)).join('');
       const gained=c.item!=null;
-      const art='<div class="still '+(gained?'withReward':'')+'"><canvas id="scene" width="1190" height="476"></canvas></div>';
+      const art=c.payroll?paySlip(c.payroll):c.quiz||c.explanation?quizView(c):'<div class="still '+(gained?'withReward':'')+'"><canvas id="scene" width="1190" height="476"></canvas></div>';
       const scene=c.honor?Theater.stage(s,portrait,esc,fmt):long?'<div class="choices '+grid+'">'+options+'</div>':fork?'':art;
       const addition=gained?'<div class="cardReveal"><small>カード獲得</small>'+cardView(c.item,p.items.filter(id=>id===c.item).length)+'</div>':'';
-      const heading=c.honor?'第'+s.honors.length+'賞　'+c.heading:c.heading;
-      const note=c.honor?c.text+'　'+awardMeasure(c.honor)+' ／ '+(c.honor.winners.length>1?'1人あたり '+fmt(c.honor.share):'賞金 1億円'):Deck.prose(p,c);
+      const heading=c.explanation?'答え合わせ':c.honor?'第'+s.honors.length+'賞　'+c.heading:c.heading;
+      const note=c.quiz?'時間制限なし。答えをひとつ選んでね。':c.honor?c.text+'　'+awardMeasure(c.honor)+' ／ '+(c.honor.winners.length>1?'1人あたり '+fmt(c.honor.share):'賞金 1億円'):Deck.prose(p,c);
       const next=c.honor?(s.honors.length===4?'最終順位へ':'次の賞へ'):p.done||s.queue.length?'つづける':s.players.filter(q=>!q.done).length===1?'次の年へ':'次の手番へ';
       const quick=c.brief&&shortDays&&!auto;
       const prompt=report?Deck.receipt(c)+actionBtn('continue',next+'　›'):long?'<div class="catalogNav">'+(controls||'<span>上の一覧から選ぼう</span>')+'</div>':'<div class="choices '+grid+'">'+options+'</div>';
@@ -235,8 +238,8 @@
       if(s.card?.notice)displayNotice(who(),s.card.notice);
       else if(s.phase==='ready'&&!who().turns&&who().age===0)displayNotice(who(),{icon:'star',label:'海辺の町で誕生！'});
     }
-    if(!same&&s?.phase==='report'&&s.card?.scene==='show'&&s.card?.positive&&who().route==='summit'&&who().pos===420&&!s.card.honor)fireworksAt=performance.now();
-    if(!same&&!mini&&s?.phase==='report'&&s.card.positive&&(!who().cpu||ceremony())){
+    if(!same&&s?.phase==='report'&&s.card?.scene==='show'&&s.card?.positive&&s.card.capeResult&&!s.card.honor)fireworksAt=performance.now();
+    if(!same&&s?.phase==='report'&&s.card.positive&&(!who().cpu||ceremony())){
       if(s.card.honor){chord([147,165,147,165,196,196,220,247],.1);tone(1047,.58,'triangle',.08,.97);burst=1}
       else if(s.card.upgrades&&!['wedding','sunset'].includes(s.card.scene))chord([523,659,784,1047],.085);
       else if(s.card.scene==='sunset')chord([784,659,587,523],.28);
@@ -261,7 +264,7 @@
   const closeBtn=()=>btn('close','閉じる','primary');
   function open(id){
     if(id==='race')return setModal(id,'<h2>'+icon('trophy')+' 今の表彰候補</h2><p>最後にこの中から4賞を抽選。各賞1億円、同率なら山分けだよ。</p>'+Deck.board(s)+closeBtn(),'profile');
-    if(id==='gallery')return setModal(id,'<h2>思い出カード図鑑　'+gallery.size+' / '+D.items.length+'</h2><p>この端末で人間のプレイヤーが集めたカード。対戦が終わっても残ります。</p><div class="album">'+D.items.map(it=>gallery.has(it.id)?cardView(it.id,0):'<div class="unknown">No. '+(it.id+1)+'<b>？</b></div>').join('')+'</div>'+closeBtn(),'profile');
+
     if(id==='replays')return setModal(id,'<h2>人生を振り返る</h2>'+s.players.map(p=>btn('replay'+p.id,portrait(p.id,p.age)+esc(p.name)+'　'+Theater.title(p),'white')).join('')+closeBtn(),'stack');
     if(id==='pause')return setModal(id,'<h2>ひとやすみ</h2><p>'+(observing?'観戦中は通常のセーブを変更しません。':'進行はこのブラウザに自動保存されます。')+'</p>'+
       primary('close','ゲームに戻る')+btn('help','遊び方','white')+btn('journal','最近の出来事','white')+btn('shortDays',shortDays?'日常シーン　自動送り':'日常シーン　手動送り','white')+btn('pads','Joy-Con 設定','white')+btn('cpufast','CPUの演出短縮　'+(cpuFast?'ON':'OFF'),'white')+
@@ -273,16 +276,16 @@
     if(id==='replace')return setModal(id,'<h2>新しい人生を始めますか？</h2><p>保存中のゲームに上書きします。</p><div class="row">'+btn('close','やめる','white')+primary('new','出発する')+'</div>');
     if(id==='help')return setModal(id,'<h2>遊び方</h2><div class="help">'+
       '<h3>大事な場面で選ぼう</h3><p>日常は短いシーンで自動進行。決定で早送り、ポーズから手動送りにもできます。「最近の出来事」で読み返せます。部活、進路、寄り道や仕事で選んだことは、数年後の物語にも影響します。右上の「表彰」で現在の候補を確認できます。</p>'+
-      '<h3>1年に1回、移動しよう</h3><p>1〜10のルーレットで進み、434マス目でゴール。余った出目は持ち越さず、24マスごとの収入マスでは必ず止まります。0歳か20歳でスタートし、全員が生涯を終えると決算です。</p>'+
-      '<h3>稼ぎ方を選ぼう</h3><p>収入マスでさらに1回。子どもはおこづかい。20歳で就職、大学進学なら22歳で就職です。就職後は給与4年分、65歳からは年金。生活費は受取時に精算します。通常マスでも臨時収入があります。所持金がマイナスでも続行できます。</p>'+
+      '<h3>仕事によって変わる給料</h3><p>20歳で就職、大学進学なら22歳。会社員・公務員・医師・コーチは固定給。ほかの仕事はルーレットで給与が変動します。給料は4年分ずつ。サッカー選手は35歳でコーチになり、65歳からは全員が年金を受け取ります。子どもが25歳で就職したら、収入マスごとに子ども全員の給与も4年分ずつ全額加算されます。</p>'+
+      '<h3>能力ランクとルーレット</h3><p>知力・体力・魅力は E → D → C → B → A → S。日常の成長は0〜1、能力が伸びる選択肢は原則＋2以上。1ランクごとに大会・昇給・変動給の賞与で成功する数字がひとつ増えます。</p>'+
       '<h3>能力ランクとルーレット</h3><p>知力・体力・魅力は E → D → C → B → A → S。対応する能力が1段階上がると、大会・昇給・賞与で成功する数字がひとつ増えます。給料は賞与がなくても受け取れます。プレイヤーの記録に次のランクまでの進み具合が出ます。</p>'+
       '<p>交際とプロポーズには相手が大切にする能力が影響します。デートを重ねると、4回目までプロポーズの成功率が毎回10ポイント上がります。成功率は最大90%。</p>'+
-      '<h3>島をめぐる道</h3><p>移動前に「島全体」か M キーで地図を開けます。白い矢印が進む方向です。赤いふちの大きなマスでは出目が余っても必ず止まります。大きな金貨は収入日、小さな金貨はぴったり止まると臨時収入です。</p><h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目ではピンクの恋愛・家族の道や、緑のテーマ別の道を選べます。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
+      '<h3>島をめぐる道</h3><p>移動前に「島全体」か M キーで地図を開けます。白い矢印が進む方向です。赤いふちの大きなマスでは出目が余っても必ず止まります。大きな金貨は収入日、小さな金貨はぴったり止まると臨時収入です。</p><h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目では2本か3本の道に分かれます。ピンクは恋愛・家族、緑はテーマのある寄り道です。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
       '<h3>カードを集めよう</h3><p>同じカードが何枚あっても、すべて資産になります。左上のカードボタンや名前から、枚数と思い出の評価額、総資産を確認できます。</p>'+
-      '<h3>交換と図鑑</h3><p>移動前に自分のカードを開くと、ダブり同士を1手1回交換できます。相手も承諾したら成立。カードを選ぶと入手時の年齢ときっかけを確認できます。</p>'+
-      '<h3>みんなでミニゲーム</h3><p>0歳からは最大12回、20歳からは最大10回。決定ボタンか画面タップだけで遊べます。キーボードは人間の順に A・S・D・J・K・L。回し使いでは順番にプレイ。スキップすると未プレイの人は0点です。</p>'+
+      '<h3>カードの交換</h3><p>移動前に自分のカードを開くと、ダブり同士を1手1回交換できます。相手も承諾したら成立。カードを選ぶと入手時の年齢ときっかけを確認できます。</p>'+
+      '<h3>島のクイズ</h3><p>クイズマスに止まった人が2択に答えます。時間制限はありません。正解すると知力が2上がり、20歳未満は8万円、20歳からは80万円を受け取れます。</p>'+
       '<h3>暮らしと仕事</h3><p>男女とも同じ条件で働けます。異性との出会いから交際、結婚、子育てへ。自分の店や世界旅行も選べます。長く同じ仕事に就くと肩書きが変わり、基本給も上がります。車は下取りで買い替えできます。</p>'+
-      '<h3>最後の分かれ道</h3><p>408マス目からは港か星降り岬へ。岬は集めたカードを失い、最後の収入もなく、残り26マスが9マスになる近道です。420マス目で逆転のチャンスがあります。</p>'+
+      '<h3>最後の分かれ道</h3><p>408マス目で港か星降り岬を選びます。岬は全カードと最後の収入を失い、4年でゴール。途中の3マスで必ず挑戦でき、毎回6〜10で1億円、1〜5で0円です。</p>'+
       '<h3>最後の表彰式</h3><p>全員がゴールしたら、10種類の中から4賞を抽選。1賞につき1億円で同率トップは山分け。全員の記録が0でも、全員で等分します。現金・家・車・カードに賞金を足して順位を決めます。</p>'+
       '<h3>操作</h3><p>矢印で選択、Enter・スペースで決定。番号キーでも選択可能。Escで戻る／ポーズ、Rで記録、Tで表彰、職業一覧はPageUp・PageDownで切り替えられます。コントローラーは上のパッドのアイコンで登録。右上の早送りで演出を短縮できます。</p></div>'+closeBtn());
     if(id==='pads'){
@@ -295,7 +298,7 @@
     }
     if(id==='island'){
       const p=who(),path=L.trail(p,L.INTERVAL),end=path.at(-1);
-      const target=end===L.GOAL?'ゴール':end===420?(p.route==='summit'?'星降り岬':'思い出の港'):end===408?'最後の分岐':L.forks.includes(end)?'収入と寄り道の分岐':'収入マス';
+      const target=end===L.GOAL?'ゴール':p.route==='summit'?'逆転の挑戦':end===420?'思い出の港':end===408?'最後の分岐':L.forks.includes(end)?'収入と寄り道の分岐':'収入マス';
       const where=p.route==='summit'?'星降り岬':D.regions[Math.floor(p.pos/24)][0];
       setModal(id,'<div class="atlasHeading">'+icon('map')+'<b>島全体のマップ</b><span>P'+(p.id+1)+'　'+where+'　'+p.pos+' / 434</span></div>'+
         '<canvas id="atlas" width="1600" height="980" aria-label="島のコース全体。紺色はこれまでの道、赤い丸は必ず止まるマス"></canvas>'+
@@ -321,7 +324,8 @@
         line('現金',fmt(p.cash))+line('思い出の評価額',fmt(L.collection(p)))+line(D.homes[p.home][0]+(p.houseAt?'（'+p.houseAt+'マス目）':''),fmt(D.homes[p.home][2]))+
         line('賞金',fmt(p.prize/60))+line('総資産',fmt(L.total(p)))+
         line(p.done?'最後の職業':'職業',p.done?(L.role(p)||'なし'):L.title(p))+line('家族',(D.partners[p.partner]?.[0]||'')+' '+L.family(p)+(p.partner>=0?'　絆 '+p.bond:''))+
-        p.children.map((q,i)=>line(q.name+'・'+q.personality+'　'+(p.age-p.kids[i])+'歳',p.age-p.kids[i]>=25?q.dream:p.age-p.kids[i]>=5?q.dream+'が夢':'成長中')).join('')+
+        p.children.map((q,i)=>line(q.name+'・'+q.personality+'　'+(p.age-p.kids[i])+'歳',p.age-p.kids[i]>=25?q.dream+'・収入日ごとに'+fmt(4*L.childSalary(q)):p.age-p.kids[i]>=5?q.dream+'が夢':'成長中')).join('')+
+        (p.kids.length?line('子どもの給与累計',fmt(p.childEarnings||0)):'')+line('クイズ正解',(p.correct||0)+'問')+
         (p.pursuits.length?line('かなえた夢',p.pursuits.map(g=>Journey.dreams.find(d=>d[4]===g)[0]).join('・')):'')+
         line('仕事に挑んだ回数',p.effort+'回')+line('大会での優勝',p.wins+'回')+
 
@@ -357,14 +361,7 @@
         else learnPad();
         return;
       }
-      if(mini&&!overlay){
-        const pressed=LifePads.pressed(now,prev,mappings[LifePads.key(all,i)]);
-        if(pressed==='ok'&&mini.start!==null){
-          const id=mini.shared?Festival.playing(mini)[0]:s.players.filter(q=>!q.cpu)[i]?.id;
-          if(id!=null)hit(id);
-        }else if(pressed)input(pressed);
-        return;
-      }
+
       if(overlay==='consent'&&s.control==='personal'&&modal.dataset.tradeOwner!==''&&i!==+modal.dataset.tradeOwner)return;
       if(s&&!overlay&&!movie&&s.phase!=='results'&&s.control==='personal'&&!ceremony()&&!who().cpu&&i!==assigned())return;
       const pressed=LifePads.pressed(now,prev,mappings[LifePads.key(all,i)]);
@@ -387,7 +384,7 @@
   }
   function input(k){
     if(!overlay&&k==='back'&&(movie||finale))return action(movie?'endfilm':'showfinal');
-    if(!overlay&&mini?.start!=null&&k==='ok'&&document.activeElement?.dataset.do!=='pass')return hit(Festival.playing(mini)[0]);
+
     if(k==='back'){
       if(overlay)close();else if(s?.phase==='choice'&&s.card?.parent&&!automatic())advance('reselect');else if(s&&s.phase!=='results')open('pause');else if(page!=='title')action('back');
       return;
@@ -438,14 +435,12 @@
     if(!overlay&&page==='title'&&e.ctrlKey&&e.shiftKey&&e.code==='KeyU'){
       e.preventDefault();if(!e.repeat)startDemo();return;
     }
-    if(!overlay&&mini&&Festival.keys.includes(e.code)){
-      e.preventDefault();if(!e.repeat)hit(mini.humans[Festival.keys.indexOf(e.code)]);return;
-    }
+
     if(e.target.tagName==='INPUT'){
       if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();selectFirst()}
       return;
     }
-    if(!overlay&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!mini&&s&&s.phase!=='results'&&!movie&&!finale&&!e.repeat&&performance.now()>=lock){
+    if(!overlay&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&s&&s.phase!=='results'&&!movie&&!finale&&!e.repeat&&performance.now()>=lock){
       if(e.code==='KeyM'&&s.phase==='ready'){e.preventDefault();return open('island')}
       if(e.code==='KeyT'){e.preventDefault();return open('race')}
       if(e.code==='KeyR'){e.preventDefault();return open('details')}
@@ -464,12 +459,7 @@
     if(performance.now()<lock&&!b.closest('#demo,#tools,.hud,.standings,.mapTools'))return;
     unlock();tone(720,.075,'sine',.032);action(b.dataset.do);
   });
-  function hit(id){
-    if(mini&&Festival.hit(mini,id))tone(420+mini.points[id]*5,.12,'triangle');
-  }
-  function finishMini(){
-    const points=mini.points;mini=null;advance('festival',points);
-  }
+
   function movieStart(p,replay=false){
     movie={p,scenes:Theater.reel(p),time:0,replay};
     render();
@@ -522,14 +512,12 @@
     }
     if(id==='showfinal'){finale=false;render();return}
     if(/^replay\d/.test(id)){close();return movieStart(s.players[+id.slice(6)],true)}
-    if(id==='go'&&mini&&mini.start===null){mini.start=elapsed+760;$('go').disabled=true;$('go').textContent='プレイ中';return}
-    if(id==='pass'&&mini){if(mini.shared&&mini.turn+1<mini.humans.length){mini.turn++;mini.start=null;render();return}return finishMini()}
-    if(id.startsWith('hit'))return hit(+id.slice(3));
+
     if(id==='swap'||/^(orig|offer|want|agree)/.test(id))return exchange(id);
     if(id==='close'){close();return}
-    if(id==='skip'&&observing){mini=null;L.simulate(s);render();return}
+    if(id==='skip'&&observing){L.simulate(s);render();return}
     if(id==='rush'&&observing){rapid=!rapid;cpuFast=rapid;toolbar();return}
-    if(['pause','help','pads','guide','island','details','gallery','replays'].includes(id)||id.startsWith('inspect'))return open(id);
+    if(['pause','help','pads','guide','island','details','replays'].includes(id)||id.startsWith('inspect'))return open(id);
     if(id.startsWith('bind')){
       cal={index:+id.slice(4),k:0,map:{},neutral:false};learnPad();return;
     }
@@ -540,7 +528,7 @@
     if(id==='cpufast'){cpuFast=!cpuFast;if(s){s.cpuFast=cpuFast;save();return open('pause')}}
     else if(id==='quit'||id==='back'){
       if(overlay)close();
-      if(s)save();mini=null;movie=null;page='title';s=null;observing=false;rapid=false;World.reset();
+      if(s)save();movie=null;page='title';s=null;observing=false;rapid=false;World.reset();
     }else if(id==='setup')page='setup';
     else if(id==='adult'||id==='child')adult=id==='adult';
     else if(id==='share'||id==='personal')control=id;
@@ -552,7 +540,7 @@
       if(id==='start'&&prev&&prev.phase!=='results')return open('replace');
       if(overlay)close();
       s=L.create(members.slice(0,count),adult,control);s.cpuFast=cpuFast;page='play';save();chord([523,659,784]);
-    }else if(id==='resume'){s=load();if(!s)return;cpuFast=s.cpuFast??true;page='play';if(s.card?.scene==='sunset'&&!who().cpu)return movieStart(who())}
+    }else if(id==='resume'){s=L.resume(load());if(!s)return;cpuFast=s.cpuFast??true;page='play';if(s.card?.scene==='sunset'&&!who().cpu)return movieStart(who())}
     else if(id==='roll'&&!automatic())return advance('startSpin');
     else if(id==='stop'){if(anim?.type==='wheel'&&!anim.stopAt)brake();return}
     else if(id==='continue'&&!automatic())return advance('continue');
@@ -603,7 +591,7 @@
     if(a.done&&elapsed-a.at>(s.card?.test?.kind==='summit'?1780:565))advance('stop');
   }
   function animateWalk(){
-    const a=anim,step=114;
+    const a=anim,step=who().route==='summit'?460:114;
     const x=Math.min(a.delta,elapsed/step),k=Math.floor(x);
     a.from=a.path[k];a.to=a.path[k+1]??a.from;
     a.frac=(x-k)**2*(3-2*(x-k));
@@ -619,7 +607,7 @@
     const dt=Math.min(80,now-lastTime);lastTime=now;poll();
     if(!overlay&&!document.hidden){
       const cpu=automatic();
-      const rate=mini||movie||finale?1:cpu&&rapid?16:cpu&&cpuFast?(s.card?.notice||s.card?.festivalResult?1.8:10):fast?2:1;
+      const rate=movie||finale?1:cpu&&rapid?16:cpu&&cpuFast?(s.card?.notice?1.8:10):fast?2:1;
       elapsed+=dt*rate;stamp+=dt;
       if(s?.phase==='spin'&&$('wheel'))Art.wheel($('wheel'),Math.sin(elapsed*.002)*.09,0,stamp,s.card.test.target,s.card.test.eligible);
       if(movie){
@@ -627,9 +615,7 @@
         if(Theater.play(movie,$,tone))action('endfilm');
       }else if(finale){
         if(elapsed>1800+s.players.length*610)action('showfinal');
-      }else if(mini){
-        const state=Festival.update(mini,elapsed,$);
-        if(state==='next')render();else if(state==='finish')finishMini();
+
       }else if(anim?.type==='wheel')animateRoll(dt*rate);
       else if(anim?.type==='walk')animateWalk();
       else if(cpu){
@@ -640,7 +626,7 @@
           else advance('startSpin');
         }
       }
-      if(!mini&&!movie&&!finale&&!overlay&&s?.phase==='report'&&s.card?.brief&&shortDays&&!automatic()){
+      if(!movie&&!finale&&!overlay&&s?.phase==='report'&&s.card?.brief&&shortDays&&!automatic()){
         const duration=1900+Math.min(2100,s.card.text.length*35)+(s.card.upgrades?560:0),clock=$('briefClock');
         if(clock)clock.style.transform='scaleX('+Math.max(0,1-elapsed/duration)+')';
         if(elapsed>=duration){advance('continue');lock=Math.max(lock,performance.now()+270)}
@@ -653,14 +639,14 @@
         if(burst||fireworksAt!=null){const c=fx.getContext('2d');c.globalAlpha=Math.min(1,burst*2);Art.confetti(c,fx.width,fx.height,(1-burst)*4,115)}
         if(fireworksAt!=null){Art.fireworks(fx.getContext('2d'),fx.width,fx.height,(now-fireworksAt)/1000);if(now-fireworksAt>2350)fireworksAt=null}
       }
-      if(!movie&&!mini&&(!s||s.phase==='ready')&&sound&&ac&&now>beat){
+      if(!movie&&(!s||s.phase==='ready')&&sound&&ac&&now>beat){
         const melody=[523,659,784,0,880,784,659,587,523,0,392,440,523,659,587,0];
         const region=s?Math.floor(who().pos/96):0;
         const note=melody[(Math.floor(stamp/415)*(1+region%2*2)+region*2)%melody.length]*[1,1.1225,.891,1.26,.75][region];
         if(note)tone(note/2,.57,'sine',.019);beat=now+414;
       }
     }
-    if(!overlay&&!movie&&!finale&&!mini&&(now-lastWorld>32||s?.phase==='walking')){
+    if(!overlay&&!movie&&!finale&&(now-lastWorld>32||s?.phase==='walking')){
       lastWorld=now;World.draw(world,s?.phase==='results'?null:s,anim?.type==='walk'?anim:null,stamp);
     }
     requestAnimationFrame(loop);

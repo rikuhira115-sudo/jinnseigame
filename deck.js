@@ -8,10 +8,13 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     show:['チャレンジ','trophy','#9a4abb'],shop:['お出かけ','bag','#c76921'],treasure:['カード','cards','#7846b8']
   };
   function signature(p,c){
+    if(c.quiz||c.explanation)return ['二択クイズ','quiz','#2067be'];
+    if(c.payroll)return ['収入日','coin','#b47200'];
+    if(c.capeResult)return ['星降り岬','trophy','#7846b8'];
     if(c.windfall)return ['臨時収入','coin','#ae6700'];
     if(c.grid==='roads'||c.options.some(o=>o.e.route))return ['分かれ道','map','#117e74'];
     if(c.cause||c.flash)return ['あの日の続き','book','#925aa1'];
-    if(c.shared)return [c.festivalResult?'大会結果':'みんなの思い出','people','#b8405b'];
+    if(c.shared)return ['みんなの思い出','people','#b8405b'];
     if(c.shop||c.house||c.car!=null)return ['暮らし','home','#148679'];
     if(c.grid==='jobs')return ['仕事選び','case','#3466ba'];
     if(c.honor)return ['特別賞','trophy','#a35c00'];
@@ -21,6 +24,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
   function grade(value){
     return '<b class="rankMark r'+C.level(value)+'">'+C.grade(value)+'</b>';
   }
+  const payRange=(p,j)=>C.salary(p,j,1)+(j.unit?'〜'+C.salary(p,j,10):'')+'万円';
   function abilities(p){
     const bars=p.skill.map((value,i)=>{
       const g=C.level(value),next=C.nextLevel(value);
@@ -29,7 +33,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     }).join('');
     const job=D.jobs[p.job],mate=D.partners[p.partner];
     const notes=p.done?[]:['大会は対応する能力が E で30%、1ランクごとに10ポイント上がり S で80%。'];
-    if(!p.done&&job&&p.age<65)notes.push(job.name+'は'+D.stats[job.stat]+C.grade(p.skill[job.stat])+'で昇給試験 '+L.chance(p,'promotion',job.stat).percent+'%、業績賞与 '+L.chance(p,'salary',job.stat).percent+'%。');
+    if(!p.done&&job&&p.age<65)notes.push(job.name+'・'+(job.unit?'変動年収 ':'固定年収 ')+payRange(p,job)+'。'+D.stats[job.stat]+C.grade(p.skill[job.stat])+'で昇給試験 '+L.chance(p,'promotion',job.stat).percent+'%'+(job.unit?'、業績賞与 '+L.chance(p,'salary',job.stat).percent+'%':'')+'。');
     if(!p.done&&mate&&!p.married)notes.push(mate[0]+'とのデート '+p.dates+'回。'+(p.dates?'プロポーズの成功率 '+L.chance(p,'love',mate[2],{propose:true}).percent+'%。':'まずはふたりで出かけよう。'));
     return '<div class="abilities">'+bars+'</div>'+(notes.length?'<p class="abilityNote">'+notes.join('<br>')+'</p>':'');
   }
@@ -38,6 +42,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
   }
   function symbol(o,i,p){
     const e=o.e;
+    if(e.answer!=null)return '<i class="intent">'+(i?'B':'A')+'</i>';
     if(e.date!=null)return portrait(D.partners[e.date][3],p.age,D.partners[e.date][4]);
     if(e.home!=null||e.car!=null)return '<span class="jobPic"><canvas width="156" height="148" data-property="'+(e.home==null?'c'+e.car:'h'+e.home)+'"></canvas></span>';
     if(e.job!=null)return '<span class="jobPic"><canvas width="120" height="120" data-job="'+e.job+'" data-owner="'+p.id+'"></canvas></span>';
@@ -54,9 +59,9 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     const e=o.e,j=D.jobs[e.job];
     let detail=o.detail,label=o.label,small='',tone='';
     if(j){
-      const range=C.salary(p,j,1)+'〜'+C.salary(p,j,10)+'万円';
+      const range=payRange(p,j);
       detail=o.disabled?detail:'年収 '+range;
-      small='<small class="careerHint">'+(o.disabled?range:o.detail+'　'+['知力','体力','魅力'][j.stat]+'の仕事')+'</small>';
+      small='<small class="careerHint">'+(o.disabled?range:o.detail)+'</small>';
       tone=' vocation skill'+j.stat;
     }else if(e.date!=null){
       const same=p.crush===e.date||p.lastInvite===e.date;
@@ -73,7 +78,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     else if(e.inherit)detail='親と同じ道を目指す';
     if(e.keepJob){
       const here=D.jobs[p.job];
-      small='<small class="careerHint">年収 '+C.salary(p,here,1)+'〜'+C.salary(p,here,10)+'万円</small>';
+      small='<small class="careerHint">年収 '+payRange(p,here)+'</small>';
     }
     if(e.lane!=null)tone=' lane lane'+e.lane;
     return btn('pick'+i,symbol(o,i,p)+'<span class="intentText"><b>'+esc(label)+'</b>'+(detail?'<small>'+esc(detail)+'</small>':'')+small+'</span>'+(n<9&&!auto&&!o.disabled?'<kbd>'+(n+1)+'</kbd>':''),'choiceBtn'+tone,(o.disabled||auto?'disabled ':'')+(i===first?'data-first':''));
@@ -85,6 +90,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     return '';
   }
   function prose(p,c){
+    if(c.payroll)return c.payroll.lead+(c.payroll.fixed?'固定年収の4年分を受け取りました。':'今回の収入と支出を確認しよう。');
     if(!c.receipt||c.shared||c.honor||c.text.startsWith('支給'))return c.text;
     if(c.house)return D.homes[c.house][0]+'に引っ越した。収入のたびに住居費を'+fmt(D.homes[c.house][3])+'節約できる。';
     if(c.heading.includes('特別賞与'))return '短期の仕事をやり遂げた！ 報酬が口座に振り込まれた。';
@@ -95,6 +101,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     return text.replace(/。\s*。/g,'。').replace(/ ・$/,'').replace(/\s*＋[\d,]+万円\s*$/,'');
   }
   function receipt(c){
+    if(c.payroll)return '';
     const parts=c.receipt||[];
     if(!parts.length||c.honor||c.shared&&!c.upgrades)return '';
     return '<div class="receipt">'+parts.filter(v=>!c.shared||v[3]).map(([key,label,debit,up],i)=>'<span class="'+(up?'levelUp':debit?'debit':'')+'" style="--n:'+i+'">'+icon(key)+esc(label)+'</span>').join('')+'</div>';
@@ -102,10 +109,11 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
   function confirm(p,c,o){
     const e=o.e;
     if(e.job!=null){
-      const j=D.jobs[e.job],low=C.salary(p,j,1),high=C.salary(p,j,10),a=Journey.careers[j.id];
+      const j=D.jobs[e.job],a=Journey.careers[j.id];
       const old=p.job>=0?'<p class="switchWarning">'+esc(L.role(p))+'の勤続年数と昇給はリセットされます。</p>':'';
-      const compare=p.job>=0?'<small>現在　'+C.salary(p,D.jobs[p.job],1)+'〜'+C.salary(p,D.jobs[p.job],10)+'万円</small>':'';
-      return {title:j.name+'を選ぶ？',body:'<div class="jobPassport">'+symbol(o,0,p)+'<div><small>年収の幅　／　出目 1 〜 10</small><strong>'+low+'〜'+high+'万円</strong>'+compare+'</div></div><div class="jobPath">'+a.slice(0,3).map(r=>'<b>'+esc(r)+'</b>').join('<i>›</i>')+'</div><p>年収は基本給 '+j.pay+'万円 ＋ 出目 × '+j.unit+'万円。<br>昇給1回で基本給 ＋'+C.raise(j)+'万円。</p><div class="jobForecast"><b>'+D.stats[j.stat]+' '+grade(p.skill[j.stat])+'</b><span>昇給試験 '+L.chance(p,'promotion',j.stat).percent+'%</span><span>賞与 '+L.chance(p,'salary',j.stat).percent+'%</span><span>交際 ＋'+C.charm(j)*10+'%</span></div>'+old,go:p.job>=0?'転職する':'この仕事に就く'};
+      const compare=p.job>=0?'<small>現在　'+payRange(p,D.jobs[p.job])+'</small>':'';
+      const rule=j.unit?'基本給 '+j.pay+'万円 ＋ 出目 × '+j.unit+'万円。':'収入マスで固定給4年分を支給。';
+      return {title:j.name+'を選ぶ？',body:'<div class="jobPassport">'+symbol(o,0,p)+'<div><small>'+(j.unit?'変動年収　／　出目 1 〜 10':'固定年収　／　ルーレットなし')+'</small><strong>'+payRange(p,j)+'</strong>'+compare+'</div></div><div class="jobPath">'+a.slice(0,3).map(r=>'<b>'+esc(r)+'</b>').join('<i>›</i>')+'</div><p>'+j.description+'<br>'+rule+'昇給1回で年収 ＋'+C.raise(j)+'万円。</p><div class="jobForecast"><b>'+D.stats[j.stat]+' '+grade(p.skill[j.stat])+'</b><span>昇給試験 '+L.chance(p,'promotion',j.stat).percent+'%</span>'+(j.unit?'<span>賞与 '+L.chance(p,'salary',j.stat).percent+'%</span>':'')+'<span>交際 ＋'+C.charm(j)*10+'%</span></div>'+old,go:p.job>=0?'転職する':'この仕事に就く'};
     }
     if(e.date!=null){
       const mate=D.partners[e.date],who=mate[0],odds=L.chance(p,'love',mate[2],{id:e.date,invited:e.invited});

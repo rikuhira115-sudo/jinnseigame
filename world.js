@@ -15,6 +15,7 @@ const World = (() => {
     gem:'M5 3H19L23 9 12 22 1 9ZM4 10L10 17 8 10ZM10 10L12 17 14 10ZM16 10L14 17 20 10ZM9 8L12 5 15 8Z',
     case:'M2 6H7V3H17V6H22V20H2ZM9 5V6H15V5ZM4 10V12H10V14H14V12H20V10Z',
     bag:'M4 7H7C7 0 17 0 17 7H20L22 22H2ZM9 7H15C15 2 9 2 9 7Z',
+    quiz:'M4 8C4 3 7.5 1 12 1C17 1 20 3.5 20 7.5C20 11 17.6 12.4 15.7 13.6Q14.1 14.5 14.1 16.4H9.6Q9.4 12.8 12 11.2C14.3 9.7 15.2 9.1 15.2 7.6C15.2 4.4 8.8 4 8.6 8.5ZM9.4 18.5H14.3V23H9.4Z',
     book:'M1 4Q6 2 11 5V21Q6 18 1 20ZM13 5Q18 2 23 4V20Q18 18 13 21Z',
     home:'M1 11L12 1 23 11H20V22H14V14H10V22H4V11Z',
     leaf:'M2 22L7 16C1 6 12 4 22 2Q23 21 9 18L4 23ZM8 15L17 7 7 13Z',
@@ -583,7 +584,7 @@ const World = (() => {
       if(!choose&&((side!=null&&v>L.forkAt(v)&&lane!==side)||(alt&&p.route&&(lane===3)!==(p.route==='summit')))){
         oval(...pt,.19,.66,.44,'#edffff88');continue;
       }
-      if(kind==='cash'||kind==='pay'||kind==='goal'){
+      if(kind==='cash'||kind==='pay'||kind==='summit'||kind==='goal'){
         const [X,Y]=proj(...pt,.28);
         for(const sign of [-1,1]){
           const scale=.12+.115*Math.sin(t*4+sign+v);
@@ -609,13 +610,14 @@ const World = (() => {
     oval(x,z,.24,.79+.07*Math.sin(t*5),.55,'#fff19daa');
     car(x,z,D.colors[p.id],p.id,walk?.hop||.024*Math.sin(t*4),wide?1.12:1,p);
     if(choose){
-      for(let lane=0;lane<3;lane++){
+      for(const option of s.card.options){
+        const lane=option.e.lane;
         const v=p.pos+6,[X,Y]=proj(...(A.sides[lane][v]||A.main[v]),.19);
         const size=Math.min(1,w/680,u/30);
         ctx.save();ctx.translate(X,Y+Math.cos(t*3+lane)*2);ctx.scale(size,size);
         ctx.fillStyle=lane===2?'#47dfba':lane?'#ff83a9':'#ffc948';ctx.strokeStyle='#fff';ctx.lineWidth=3;
         ctx.beginPath();ctx.roundRect(-71,-17,142,34,17);ctx.fill();ctx.stroke();
-        ctx.font='900 16px "Noto Sans JP",sans-serif';ctx.fillStyle='#19334c';ctx.textAlign='center';ctx.fillText(s.card.options[lane].label,0,6);ctx.restore();
+        ctx.font='900 16px "Noto Sans JP",sans-serif';ctx.fillStyle='#19334c';ctx.textAlign='center';ctx.fillText(option.label,0,6);ctx.restore();
       }
     }
     ctx.restore();
