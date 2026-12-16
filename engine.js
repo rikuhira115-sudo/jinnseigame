@@ -63,6 +63,15 @@ const Life = (() => {
       opt(theme,hint,{lane:2,icon},(p.id+p.firstRoll+forks.indexOf(p.pos))%3===0?8:2)
     ],{grid:'roads'});
   }
+  const ring=['story','show','heart','home','work','market','story','rest','learn','work','heart','story','show','learn','market','work','story','home','rest','work','story','heart','learn'];
+  const cashTiles=new Set();
+  for(let block=0;block<17;block++){
+    const plain=Array.from({length:23},(_,j)=>j+1).filter(k=>![4,11,16,21].includes(k)&&['story','rest'].includes(ring[(k-1+block*7)%ring.length]));
+    for(const ideal of [8,19]){
+      const list=plain.filter(k=>ideal===8?k<12:k>=12);
+      if(list.length)cashTiles.add(block*INTERVAL+list.sort((a,b)=>Math.abs(a-ideal)-Math.abs(b-ideal))[0]);
+    }
+  }
   function tile(pos,age,route='',paths={},laneOverride,student=false){
     if(pos>=GOAL)return 'goal';
     if(pos===0)return 'start';
@@ -73,10 +82,10 @@ const Life = (() => {
     if(forkAt(pos)!==undefined&&(laneOverride??paths[forkAt(pos)]?.lane)===2)return 'detour';
     if(k===11||k===21)return 'all';
     if(k===4||k===16)return 'find';
+    if(pos<408&&!(laneOverride??paths[forkAt(pos)]?.lane)&&cashTiles.has(pos))return 'cash';
     if(age<6)return k%3===0?'rest':k%3===2?'learn':'story';
     const start=forkAt(pos),side=start!==undefined&&(laneOverride??paths[start]?.lane);
     if(side&&(k%3!==0||k===6))return age<20?'friend':'heart';
-    const ring=['story','show','heart','home','work','market','story','rest','learn','work','heart','story','show','learn','market','work','story','home','rest','work','story','heart','learn'];
     const t=ring[(k-1+block*7)%ring.length];
     if(age===19)return t==='show'||t==='work'||t==='heart'||t==='home'||t==='market'?'story':t;
     if(age<20)return ({work:'learn',heart:'friend',home:'story',market:'story'}[t]||t);
@@ -549,9 +558,26 @@ const Life = (() => {
       opt('短期の仕事を受ける','今回だけの特別報酬',{pay:true},7),
       opt('転職を考える','職業一覧へ',{career:true},p.rank<1&&p.age%3===0?10:2)]);
   }
+  function windfall(s){
+    const p=player(s),i=(Math.floor(p.pos/24)*2+(p.pos%24<12?0:1))%4;
+    const [head,story,prop]=p.age<6?['お祝いの封筒','遊びに来た親せきが、お祝いを届けてくれた。','letter']:p.age<20?[
+      ['お手伝い日和','窓をピカピカに磨いたら、家族からお小遣いをもらった。','home'],
+      ['絵が切手に！','町の絵画コンクールで入賞。描いた島の絵が切手になった。','letter'],
+      ['フリーマーケット','家族と並べたおもちゃが完売。売り上げを分けてもらった。','shop'],
+      ['お年玉','久しぶりに会った親せきから、お年玉をもらった。','letter']
+    ][i]:[
+      ['港のポストカード','海辺で撮った夕焼けが観光はがきに。写真の使用料が届いた。','camera'],
+      ['島のレシピ大賞','地元の果物を使ったパイが入賞！ 副賞を受け取った。','bread'],
+      ['週末の青空市','屋根裏で見つけた古い時計を、収集家が買い取ってくれた。','clock'],
+      ['わが町の案内役','遊歩道を訪れた旅行者に島を案内して、観光協会から謝礼が届いた。','tower']
+    ][i];
+    everyday(s,'treasure',head,story,{cash:p.age<6?1:p.age<20?3:30},prop);
+    s.card.windfall=true;
+  }
   function event(s,t){
     const p=player(s);
     switch(t){
+      case 'cash':return windfall(s);
       case 'detour':return sideTrip(s);
       case 'story':return story(s);
       case 'learn':return story(s,'learn');
@@ -822,6 +848,7 @@ const Life = (() => {
   }
   // The cape has nine playable spaces. Skipped positions never consume a step.
   const cape=[403,404,405,406,407,408,417,418,419,420,430,431,432,433,434];
+  const mandatory=t=>['pay','gift','summit','goal'].includes(t);
   function trail(p,n=10,stop=true){
     const path=[];
     let at=p.pos;
@@ -829,7 +856,7 @@ const Life = (() => {
       if(p.route==='summit'&&at>=408)at=cape.find(k=>k>at);
       else at++;
       path.push(at);
-      if(stop&&(at===420||tile(at,p.age,p.route)==='pay'))break;
+      if(stop&&mandatory(tile(at,p.age,p.route)))break;
     }
     return path;
   }
@@ -961,7 +988,7 @@ const Life = (() => {
     }
     return s;
   }
-  return {chance,trade,role,GOAL,ADULT,INTERVAL,SPAN,forks,studying,cape,trail,destination,create,player,title,job,family,money,signed,base,total,collection,ranking,tile,tileFor,act,cpu,draw,awards,candidates,activePath,roadTitle,forkAt,lifeStage,simulate};
+  return {mandatory,chance,trade,role,GOAL,ADULT,INTERVAL,SPAN,forks,studying,cape,trail,destination,create,player,title,job,family,money,signed,base,total,collection,ranking,tile,tileFor,act,cpu,draw,awards,candidates,activePath,roadTitle,forkAt,lifeStage,simulate};
 
 })();
 if(typeof module!=='undefined')module.exports=Life;

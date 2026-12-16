@@ -147,9 +147,9 @@
       const path=L.trail(p,10),ahead=L.trail(p,L.INTERVAL),dist=ahead.length,next=ahead.at(-1);
       const target=next===L.GOAL?'ゴール':next===420?'ルートの目的地':next===408?'最後の分岐':L.forks.includes(next)?'寄り道の分岐':'収入マス';
       const controls=padCount?'パッド '+(assigned()+1)+' で決定':'Enter / Space で決定';
-      html+='<div class="mapTools">'+ico('zoom','map','全体と拡大を切替')+btn('turn','↻','circle','aria-label="視点を回す"')+ico('guide','list','進行方向とマス一覧')+'</div>'+
+      html+='<div class="mapTools">'+btn('island',icon('map')+' 島全体','white atlasButton','aria-label="島全体のマップ" title="島全体のマップ（M）"')+btn('zoom','⤢','circle','aria-label="周囲を広く見る・元に戻す" title="周囲を広く見る・元に戻す"')+btn('turn','↻','circle','aria-label="視点を回す"')+ico('guide','list','進行方向とマス一覧')+'</div>'+
         '<div class="routeDock" style="--p:'+D.colors[p.id]+'"><div class="forecastBox"><div class="routeLead"><b>'+s.year+'年目　'+esc(p.name)+'の番</b><span>'+target+'まで <strong>'+dist+'</strong> マス</span></div>'+
-        '<div class="trackForecast">'+path.map((pos,i)=>{const t=L.tileFor(p,pos),[title,k,col]=D.types[t]||['ゴール','flag','#e3535b'];return '<span style="--tile:'+col+'"><i>'+icon(k)+'</i><b>'+(i+1)+'</b><small>'+title+'</small></span>'}).join('')+'</div></div>'+
+        '<div class="trackForecast">'+path.map((pos,i)=>{const t=L.tileFor(p,pos),[title,k,col]=D.types[t]||['ゴール','flag','#e3535b'];return '<span '+tileMark(t,pos)+' style="--tile:'+col+'"><i>'+icon(k)+'</i><b>'+(i+1)+'</b><small>'+(t==='gift'?'記念品':title)+'</small></span>'}).join('')+'</div></div>'+
         '<div class="turnAction">'+(auto?'<div class="cpuBar">'+icon('fast')+' CPUの手番</div>':primary('roll','<canvas id="miniWheel" width="168" height="168"></canvas><span>回す<small>'+controls+'</small></span>'))+'</div></div>';
     }else if(walking){
       html+='<div class="walkBar">'+esc(p.name)+'　あと <span id="steps">'+L.trail(p,s.last).length+'</span> マス</div>';
@@ -200,9 +200,13 @@
     });
     root.querySelectorAll('[data-job]').forEach(el=>Art.jobBadge(el,p,+el.dataset.job));
   }
+  function tileMark(t,pos){
+    const stop=L.mandatory(t);
+    return 'class="'+(stop?'isStop ':'')+(['cash','pay'].includes(t)?'isCoin ':'')+(['all','show','find','work','market','learn','home','gift'].includes(t)?'isSquare':'')+'" title="'+pos+'マス目・'+(D.types[t]?.[0]||'ゴール')+(stop?'（必ず止まる）':'')+'"';
+  }
   function tileIcon(pos,age,num){
     const t=L.tileFor(who(),pos,age),[name,k,col]=D.types[t]||['ゴール','flag','#fb5558'];
-    return '<span title="'+pos+'マス目・'+name+'" style="--tile:'+col+'">'+icon(k)+'<small>'+num+'</small></span>';
+    return '<span '+tileMark(t,pos)+' style="--tile:'+col+'">'+icon(k)+'<small>'+num+'</small></span>';
   }
   function results(){
     const list=L.ranking(s);
@@ -273,7 +277,7 @@
       '<h3>稼ぎ方を選ぼう</h3><p>収入マスでさらに1回。子どもはおこづかい。20歳で就職、大学進学なら22歳で就職です。就職後は給与4年分、65歳からは年金。生活費は受取時に精算します。通常マスでも臨時収入があります。所持金がマイナスでも続行できます。</p>'+
       '<h3>能力ランクとルーレット</h3><p>知力・体力・魅力は E → D → C → B → A → S。対応する能力が1段階上がると、大会・昇給・賞与で成功する数字がひとつ増えます。給料は賞与がなくても受け取れます。プレイヤーの記録に次のランクまでの進み具合が出ます。</p>'+
       '<p>交際とプロポーズには相手が大切にする能力が影響します。デートを重ねると、4回目までプロポーズの成功率が毎回10ポイント上がります。成功率は最大90%。</p>'+
-      '<h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目ではピンクの恋愛・家族の道や、緑のテーマ別の道を選べます。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
+      '<h3>島をめぐる道</h3><p>移動前に「島全体」か M キーで地図を開けます。白い矢印が進む方向です。赤いふちの大きなマスでは出目が余っても必ず止まります。大きな金貨は収入日、小さな金貨はぴったり止まると臨時収入です。</p><h3>みんなの道と寄り道</h3><p>基本は全員が同じ道。120・168・216・264・312・360マス目ではピンクの恋愛・家族の道や、緑のテーマ別の道を選べます。12マス（約2〜3手）で合流し、余った出目はそのまま進みます。赤い人のマスはゴール前の全員が参加します。年齢の節目と重なってもマスのイベントが起きます。</p>'+
       '<h3>カードを集めよう</h3><p>同じカードが何枚あっても、すべて資産になります。左上のカードボタンや名前から、枚数と思い出の評価額、総資産を確認できます。</p>'+
       '<h3>交換と図鑑</h3><p>移動前に自分のカードを開くと、ダブり同士を1手1回交換できます。相手も承諾したら成立。カードを選ぶと入手時の年齢ときっかけを確認できます。</p>'+
       '<h3>みんなでミニゲーム</h3><p>0歳からは最大12回、20歳からは最大10回。決定ボタンか画面タップだけで遊べます。キーボードは人間の順に A・S・D・J・K・L。回し使いでは順番にプレイ。スキップすると未プレイの人は0点です。</p>'+
@@ -289,11 +293,21 @@
         '<p>各自で持つ場合は人間だけを番号順に割り当てます。台数が足りない場合は順に回し使い。未登録のパッドは十字キーか左スティックと下・右ボタンで操作できます。</p>'+
         '<div class="row">'+btn('pads','再確認','white')+closeBtn()+'</div>');
     }
+    if(id==='island'){
+      const p=who(),path=L.trail(p,L.INTERVAL),end=path.at(-1);
+      const target=end===L.GOAL?'ゴール':end===420?(p.route==='summit'?'星降り岬':'思い出の港'):end===408?'最後の分岐':L.forks.includes(end)?'収入と寄り道の分岐':'収入マス';
+      const where=p.route==='summit'?'星降り岬':D.regions[Math.floor(p.pos/24)][0];
+      setModal(id,'<div class="atlasHeading">'+icon('map')+'<b>島全体のマップ</b><span>P'+(p.id+1)+'　'+where+'　'+p.pos+' / 434</span></div>'+
+        '<canvas id="atlas" width="1600" height="980" aria-label="島のコース全体。紺色はこれまでの道、赤い丸は必ず止まるマス"></canvas>'+
+        '<div class="atlasKey"><span>歩んだ道</span><span>みんなの道</span><span>恋愛・家族</span><span>寄り道</span><span>逆転</span><span>必ず止まる</span></div>'+
+        '<div class="atlasFoot"><strong>'+target+'まで あと '+path.length+' マス</strong>'+closeBtn()+'</div>','atlasPanel');
+      World.atlas($('atlas'),s);return;
+    }
     if(id==='guide'){
       const p=who();
-      return setModal(id,'<h2>進む方向のマス</h2><p>'+p.pos+'マス目からの道順。収入マスではストップします。</p><div class="legend">'+
+      return setModal(id,'<h2>進む方向のマス</h2><p>'+p.pos+'マス目からの道順。赤いふちの大きなマスでは必ず止まります。</p><div class="legend">'+
         L.trail(p,20,false).map(k=>{return '<div>'+tileIcon(k,p.age+1,k)+(D.types[L.tileFor(p,k)]?.[0]||'ゴール')+'</div>'}).join('')+'</div>'+
-        '<p>黄色はみんなの道、ピンクと緑は寄り道。次の分岐や年齢によって先のマスは変わります。</p>'+closeBtn());
+        '<p>小さな金貨は止まったときだけ臨時収入。大きな金貨は必ず止まる収入日です。分岐や年齢によって先のマスは変わります。</p>'+closeBtn());
     }
     if(id==='details'||id.startsWith('inspect')){
       const p=id==='details'?who():s.players[+id.slice(7)];
@@ -432,6 +446,7 @@
       return;
     }
     if(!overlay&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!mini&&s&&s.phase!=='results'&&!movie&&!finale&&!e.repeat&&performance.now()>=lock){
+      if(e.code==='KeyM'&&s.phase==='ready'){e.preventDefault();return open('island')}
       if(e.code==='KeyT'){e.preventDefault();return open('race')}
       if(e.code==='KeyR'){e.preventDefault();return open('details')}
       if(!automatic()&&s.phase==='choice'){
@@ -514,7 +529,7 @@
     if(id==='close'){close();return}
     if(id==='skip'&&observing){mini=null;L.simulate(s);render();return}
     if(id==='rush'&&observing){rapid=!rapid;cpuFast=rapid;toolbar();return}
-    if(['pause','help','pads','guide','details','gallery','replays'].includes(id)||id.startsWith('inspect'))return open(id);
+    if(['pause','help','pads','guide','island','details','gallery','replays'].includes(id)||id.startsWith('inspect'))return open(id);
     if(id.startsWith('bind')){
       cal={index:+id.slice(4),k:0,map:{},neutral:false};learnPad();return;
     }

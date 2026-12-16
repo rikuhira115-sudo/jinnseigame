@@ -8,6 +8,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     show:['チャレンジ','trophy','#9a4abb'],shop:['お出かけ','bag','#c76921'],treasure:['カード','cards','#7846b8']
   };
   function signature(p,c){
+    if(c.windfall)return ['臨時収入','coin','#ae6700'];
     if(c.grid==='roads'||c.options.some(o=>o.e.route))return ['分かれ道','map','#117e74'];
     if(c.cause||c.flash)return ['あの日の続き','book','#925aa1'];
     if(c.shared)return [c.festivalResult?'大会結果':'みんなの思い出','people','#b8405b'];

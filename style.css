@@ -594,5 +594,24 @@ button:disabled{cursor:default}
 .storyScreen .choiceBtn:hover:not(:focus):not(.navFocus):enabled{background:#e2f5fb;border-color:#5098c3;box-shadow:0 4px #75aacc}
 @media(max-width:1000px){.probability{flex-wrap:wrap}.probability small{font-size:1em}.jobForecast{margin-bottom:.35em}}
 @media(max-width:550px){.abilities>div{padding:.4em}.abilities{font-size:.86em}.jobForecast{font-size:.82em}}
+.trackForecast .isSquare i,.legend .isSquare{border-radius:27%}
+.trackForecast .isCoin i,.legend .isCoin{background:linear-gradient(#fff390,#ffcb10 65%,#ff931b);color:#884004;box-shadow:0 3px #ac5c14,inset 0 0 0 2px #fff2a2}
+.trackForecast .isCoin small{color:#ffe574;font-weight:900}
+.trackForecast .isStop i,.legend .isStop{border-color:#fff7de;outline:3px solid #f83a41;box-shadow:0 3px #a92639;transform:scale(1.09)}
+.trackForecast .isStop b{background:#df2339;color:white}
+.trackForecast .isStop small{background:#c31c37;color:#fff;padding:0 .38em;border-radius:5px;margin-top:.65em;font-weight:900}
+.mapTools .atlasButton{display:flex;align-items:center;gap:.32em;height:clamp(39px,3.52vw,56px);padding:.34em 1.1em;border-radius:2em;width:auto;font-size:clamp(12px,1.17vw,19px)}
+.atlasButton svg,.atlasHeading svg{width:1.4em;height:1.4em;color:#007e79}
+.panel.atlasPanel{width:min(94vw,114vh,1150px);padding:clamp(9px,1.9vh,20px);display:flex;flex-direction:column;gap:1.16vh}
+.atlasHeading,.atlasFoot,.atlasKey{display:flex;gap:.66em;align-items:center;justify-content:center;flex-wrap:wrap}
+.atlasHeading{font-size:clamp(13px,2.5vh,24px);font-weight:900}
+.atlasHeading span{margin-left:auto;font-size:.8em;color:#286174}
+#atlas{border-radius:16px;width:100%;height:auto;min-height:0;object-fit:contain}
+.atlasKey{font-size:clamp(10px,1.72vh,17px);font-weight:800;gap:.45em 1em}
+.atlasKey span{display:flex;align-items:center;gap:.35em}
+.atlasKey span:before{content:"";width:1.4em;height:.51em;display:block;border-radius:6px;background:#165079}
+.atlasKey span:nth-child(2):before{background:#ffc145}.atlasKey span:nth-child(3):before{background:#ff719d}.atlasKey span:nth-child(4):before{background:#12b899}.atlasKey span:nth-child(5):before{background:#9865e5}.atlasKey span:nth-child(6):before{background:#ffbd31;border:3px solid #df3545;width:.55em;height:.55em;border-radius:100%}
+.atlasFoot{font-size:clamp(12px,2.2vh,19px);justify-content:space-between}.atlasFoot .primary{width:26%;padding:.48em}
+@media(max-width:690px){.mapTools .atlasButton{height:34px}.atlasKey{font-size:11px}.atlasHeading span{margin:auto}.trackForecast .isStop small{padding:0 .12em}.trackForecast .isStop i{transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
 

@@ -313,6 +313,46 @@ for(const j of D.jobs)for(const b of [0,1]){
   if(b===0)assert.equal(p.rank,1);else assert.equal(p.cash-old,460);
   step(s,'continue');assert.equal(s.card.test.kind,'salary');
 }
+// The map, forecasts and actual movement all use the same coordinates and stop rule.
+{
+  const A=require('./island.js');
+  assert.equal(A.main.length,L.GOAL+1);
+  assert.equal(A.tiles.length,575);
+  for(const [i,{pt,v,lane}] of A.tiles.entries()){
+    const p={paths:{},route:lane===3?'summit':'',age:35};
+    if(lane===1||lane===2)p.paths[L.forkAt(v)]={lane};
+    assert.deepEqual(A.point(p,v),pt);
+    const type=L.tileFor(p,v);
+    assert.equal(L.mandatory(type),v===L.GOAL||v===420||(v>0&&v%24===0&&lane!==3));
+    for(const other of A.tiles.slice(i+1)){
+      assert(A.distance(pt,other.pt)>1.24,'Overlapping spaces '+v+' and '+other.v);
+    }
+    for(const [x,z,w,h] of A.lakes)assert(Math.hypot((pt[0]-x)/w,(pt[1]-z)/h)>1.13);
+    for(const [x,z,r] of A.hills)assert(A.distance(pt,[x,z])>r+.45);
+    if(v<L.GOAL)for(const n of [1,5,10]){
+      const path=L.trail({...p,pos:v},n);
+      assert(path.length&&path.length<=n);
+      assert(path.every(k=>A.point(p,k)));
+      assert(!path.slice(0,-1).some(k=>L.mandatory(L.tileFor(p,k))));
+    }
+  }
+  for(const i of L.forks)for(const lane of [1,2]){
+    const p={paths:{[i]:{lane}}};
+    assert.deepEqual(A.point(p,i),A.main[i]);
+    assert.deepEqual(A.point(p,i+L.SPAN),A.main[i+L.SPAN]);
+    for(let k=1;k<L.SPAN;k++)assert.notDeepEqual(A.point(p,i+k),A.main[i+k]);
+  }
+  for(let i=0;i<17;i++){
+    const types=Array.from({length:24},(_,k)=>L.tile(i*24+k,28));
+    assert.equal(types.filter(t=>t==='cash').length,2);
+  }
+  for(const [age,gain] of [[3,1],[9,3],[23,30],[66,30]]){
+    const s=stateAt(7,age),p=L.player(s),prior=p.cash;
+    assert.equal(L.destination(p,2),9);
+    roll(s,1);assert(s.card.windfall);assert.equal(p.cash,prior+gain);
+    const loaded=JSON.parse(JSON.stringify(s));step(loaded,'continue');assert.equal(loaded.players[0].cash,prior+gain);
+  }
+}
 let hand=0,completed=0;
 for(const adult of [false,true]){
   let years=0,normal=0;

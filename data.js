@@ -22,9 +22,9 @@ const LifeData = (() => {
     ['黄金海岸','#f1d58d'],['思い出の港','#f9be8b'],['旅立ちの岬','#ffce99']
   ];
   const types = {
-    detour:['寄り道','map','#149b90'], friend:['友だち','people','#e88d47'], summit:['大舞台','trophy','#e54472'], all:['みんな','people','#ff6961'], gift:['記念カード','cards','#13a993'], pay:['収入','coin','#ffb51c'], story:['くらし','sun','#2bb9ee'], learn:['勉強','book','#7f76ef'], work:['仕事','case','#168fcb'],
-    heart:['縁結び','heart','#ff6993'], market:['お出かけ','bag','#ed8b35'], home:['住まい','home','#28b99e'],
-    find:['カード','cards','#af66df'], show:['挑戦','star','#fbb028'], rest:['休日','leaf','#60bd50']
+    detour:['寄り道','map','#149b90'], friend:['友だち','people','#e88d47'], summit:['大舞台','trophy','#e54472'], all:['みんな','people','#ff6961'], gift:['記念カード','cards','#13a993'], pay:['収入','coin','#ed9c00'],cash:['臨時収入','coin','#ffcc27'], story:['くらし','sun','#2bb9ee'], learn:['勉強','book','#7f76ef'], work:['仕事','case','#168fcb'],
+    heart:['縁結び','heart','#ff6993'], market:['お出かけ','bag','#96714e'], home:['住まい','home','#28b99e'],
+    find:['カード','cards','#af66df'], show:['挑戦','star','#fe7838'], rest:['休日','leaf','#60bd50']
   };
   const items=[
     ['押し花','leaf'],['夏の貝殻','sun'],['星の砂','star'],['海の王冠','trophy'],
