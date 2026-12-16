@@ -78,67 +78,28 @@ const Chapters=(()=>{
     ['熱気球フェスタ','着地点を的に一番近づけたチームが優勝。','気球チームに参加','風向きを放送する','最後に風が変わって、的の真ん中にふわり。','風に流されて的を通過。空から見つけた景色は忘れられない。'],
     ['町おこしフェス','町のテーマソングを選ぶ日。','自作の曲を披露','会場の飾りつけを担当','帰り道にはもう、子どもたちが口ずさんでいた！','選ばれなかったけれど、商店街のみんなと肩を組んで歌った。']
   ];
-  const proposals=[
-    ['星降る丘','夜空の下で静かに','一番星が見えたら、ふたりだけの言葉で。'],
-    ['海辺の観覧車','一番高いところで','ゴンドラが海を見下ろす瞬間に。'],
-    ['初デートの場所','ふたりの思い出を辿る','初めて一緒に出かけた日のことを話してから。']
-  ];
-  const meeting=[
-    ['本屋で星の図鑑を開いていた','屋上で星を探す','同じ流れ星に、ふたりとも見とれていた。'],
-    ['坂の途中で休んでいた','自転車で岬へ','配達で見つけたという、海の見える近道を教えてくれた。'],
-    ['カフェで新曲を練習していた','閉店後のカフェへ','誰にも聴かせていない曲を、ふたりだけのために歌ってくれた。'],
-    ['海辺でサンゴを観察していた','水族館へ','サンゴの陰の小さな魚を見つけて、夢中で話し込んだ。'],
-    ['浜辺で落とし物を届けていた','海辺で貝殻探し','波打ち際で、色違いのおそろいの貝殻を見つけた。'],
-    ['公園の花をスケッチしていた','似顔絵を描き合う','笑った顔を描こうとして、ふたりとも笑いが止まらない。'],
-    ['温室で花の手入れをしていた','植物園を歩く','園内で撮った写真を並べると、好きな花が同じだった。'],
-    ['丘で旅行者を案内していた','星空ツアーへ','星の名を覚えるより、次に会う約束のほうが大切になった。'],
-    ['音楽堂で設計図を広げていた','音楽堂の舞台裏へ','秘密の特等席で、音が天井を回るのを聴いた。'],
-    ['犬と朝市を歩いていた','朝市で食べ歩く','焼きたてのパンを半分ずつ。帰りに同じパンをもう一つ買った。'],
-    ['港で取材を終えたところの','島の路地裏を探検','取材用のカメラに、ふたりの初めての記念写真が残った。'],
-    ['劇場で照明を調整していた','舞台を観に行く','舞台の幕が下りた瞬間、客席が星空のように光った。']
-  ];
-  const vehicle=[
-    ['軽自動車','身軽に暮らす','追加の維持費なし'],
-    ['ファミリーカー','家族のお出かけ向き','家族旅行の交通費が無料'],
-    ['スポーツカー','大会に出かける人向き','大会優勝時にスポンサーがつく'],
-    ['キャンピングカー','旅を楽しむ人向き','寄り道から戻ると旅の記事が売れる']
-  ];
+
   commissions.push(
     ['仕事のコツを残す','常連さんの輪を広げる','接客の研修会','商店街の朝市でも接客をお願いしたいと依頼が届いた。'],
     ['撮影技術を磨く','島のお店とコラボ','動画制作の講座','お店を紹介した動画を見た観光協会から、島の紹介動画の依頼が！'],
     ['練習メニューを作る','親子で楽しめる場を作る','コーチの講習会','隣町のクラブから親子サッカー教室の依頼が届いた。']
   );
-  const paths=[
-    ['大学へ進学','22歳で就職。医師・公務員を目指す','大学の実習で病院と役所の仕事に触れた。','大学の実習', [3,19]],
-    ['職人に弟子入り','20歳で就職。料理人を目指す','工房で毎朝いちばんに道具を並べ、ついに一人で仕上げを任された。','実習先の推薦',[12]],
-    ['島々を巡る旅へ','20歳で就職。漫画家を目指す','旅先の劇団を手伝い、舞台の仲間とまた会おうと約束した。','旅先の縁',[9]]
-  ];
-  const specialty=p=>paths[['college','work','travel'].indexOf(p.track)];
-  const marks=['E','D','C','B','A','S'],levels=[0,4,9,15,23,34];
+  const marks=['E','D','C','B','A','S'],levels=[0,4,9,14,19,25];
   const level=v=>levels.reduce((n,x,i)=>v>=x?i:n,0);
   const grade=v=>marks[level(v)];
   const nextLevel=v=>levels[level(v)+1]===undefined?0:levels[level(v)+1]-v;
-  const entry=j=>j.need===0?0:j.need<=4?1:j.need<=9?2:j.need<=14?3:j.need<=18?4:5;
-  const need=(p,j)=>levels[Math.max(0,entry(j)-(specialty(p)?.[4].includes(j.id)?1:0))];
-  const charm=j=>Math.ceil((j?.charm||0)/2);
-  // Progressive pay raises let a player keep a favourite job instead of always changing.
-  const raise=j=>j.raise??Math.max(22,Math.round((960-(j.pay+j.unit*5.5))/15));
-  const salary=(p,j,n)=>j.pay+n*j.unit+(n===10?j.hit||0:0)+(p.job===j.id?p.rank*raise(j):0);
   function direction(p){
     if(p.done)return 'ゴール';
     if(p.route)return p.route==='summit'?'星降り岬へ':'思い出の港へ';
     if(p.age<6)return '6歳で小学校へ';
-    if(p.age<13)return p.past?'中学校で部活選び':'11歳の放課後へ';
-    if(p.age<19)return p.club!=null?['科学部','陸上部','演劇部'][p.club]+(p.age<16?'の活動中':'の思い出'):'19歳で進路選び';
+    if(p.age<12)return '12歳で部活選び';
+    if(p.age<15)return '15歳で高校へ';
+    if(p.age<18)return '18歳で進路選び';
     if(p.track==='college'&&p.age<22)return '22歳で大学卒業';
-    if(p.age<20)return '20歳で就職';
     if(p.age>=65)return '第二の人生';
-    if(p.job<0)return '初めての就職';
     if(p.job===14)return '35歳でコーチへ';
-    if(p.stage>=3)return '65歳で引退';
-    const next=Math.min(65,p.joined+9*(p.stage+1));
-    return next>=65?'65歳で引退':next+'歳までに次の役職へ';
+    return Life.nextPromotion(p);
   }
-  return {classes,memories,detours,outings,commissions,tournaments,proposals,meeting,vehicle,paths,specialty,marks,levels,level,grade,nextLevel,entry,need,charm,raise,salary,direction};
+  return {classes,memories,detours,outings,commissions,tournaments,marks,levels,level,grade,nextLevel,direction};
 })();
 if(typeof module!=='undefined')module.exports=Chapters;

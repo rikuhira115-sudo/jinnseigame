@@ -583,7 +583,7 @@ button:disabled{cursor:default}
 @media(max-width:1000px){.probability{flex-wrap:wrap}.probability small{font-size:1em}.jobForecast{margin-bottom:.35em}}
 @media(max-width:550px){.abilities>div{padding:.4em}.abilities{font-size:.86em}.jobForecast{font-size:.82em}}
 .trackForecast .isSquare i,.legend .isSquare{border-radius:27%}
-.trackForecast .isCoin i,.legend .isCoin{background:linear-gradient(#fff390,#ffcb10 65%,#ff931b);color:#884004;box-shadow:0 3px #ac5c14,inset 0 0 0 2px #fff2a2}
+.trackForecast .isCoin i,.legend .isCoin{background:linear-gradient(#49cbff,#1875c8);color:#ffeb79;box-shadow:0 3px #0c589b,inset 0 0 0 2px #fff2a2}
 .trackForecast .isCoin small{color:#ffe574;font-weight:900}
 .trackForecast .isStop i,.legend .isStop{border-color:#fff7de;outline:3px solid #f83a41;box-shadow:0 3px #a92639;transform:scale(1.09)}
 .trackForecast .isStop b{background:#df2339;color:white}
@@ -629,3 +629,123 @@ button:disabled{cursor:default}
   .paySlip{font-size:min(4.3cqw,3.86cqh)}
   .quizBoard{font-size:min(6cqw,8cqh)}
 }
+
+/* Hand and turn controls */
+.routeDock{gap:1.8vw;width:min(96vw,1350px);padding-inline:1.7vw}
+.turnAction{flex-basis:46%;gap:1.7vw;align-items:stretch}
+.turnAction button{font-size:clamp(13px,1.42vw,23px);padding:.42em .8em;margin-bottom:5px;white-space:nowrap;line-height:1.18}
+.turnAction .handBtn{flex:1;color:#fff;background:linear-gradient(#9c6aed,#6235ba);border:3px solid #ebdfff;border-radius:4em;box-shadow:0 5px #43247d}
+.handBtn svg{width:1.8em;height:1.8em;transform:rotate(-12deg)}
+.turnAction .primary{flex:1.2;width:auto;padding-left:2.9em;font-size:clamp(13px,1.42vw,23px)}
+.turnAction .primary:only-child{padding-left:1em}
+.turnAction #miniWheel{left:-.38em;width:3.4em;height:3.4em}
+.turnAction small{font-size:.66em;font-weight:700;margin-top:.15em}
+.turnAction button.navFocus,.turnAction button:focus-visible{outline-color:#63f8ff}
+.handPanel{width:min(94vw,966px);display:flex;align-items:center;flex-direction:column;gap:12px;overflow:hidden}
+.handPanel h2{display:flex;align-items:center;gap:.5em;margin:0;font-size:1.25em}
+.handPanel h2 small{color:#09725b}.handPanel .portrait,.giftBox .portrait{width:2.6em;height:2.6em;background:var(--p)}
+.handPanel .segments{display:flex;flex-shrink:0}.handPanel .sel{background:#155479;color:white}
+.handScroll{width:100%;overflow:auto;overscroll-behavior:contain;padding:8px 10px 15px;min-height:80px}
+.handScroll p{margin:.2em 0 .9em}
+.cardRack{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.useCard{padding:0;grid-template-columns:minmax(0,1fr);flex:0 0 clamp(150px,17.6vw,196px);display:grid;gap:4px;border-radius:18px;scroll-margin:10px}
+.useCard>span{background:#126a92;color:#fff;border-radius:2em;padding:.34em;font-size:.92em;box-shadow:0 3px #0d4567}
+.useCard:disabled>span{background:#536782;box-shadow:none}
+.useCard:disabled .ticket{filter:saturate(.45)}
+.ticket{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;font-size:clamp(12px,1.06vw,15px);background:linear-gradient(145deg,#fff 30%,#fff6dc);border:.38em solid var(--ink);border-radius:1.28em;box-shadow:inset 0 0 0 2px #ffe296,0 4px 0 #092c5328;overflow:hidden;color:#16365b;line-height:1.28;min-height:16em}
+.ticket:before{content:'';position:absolute;inset:0 0 45%;background:repeating-conic-gradient(from 8deg at 50% 75%,#fff6 0 10deg,transparent 10deg 20deg),color-mix(in srgb,var(--ink) 25%,white);z-index:-1;border-radius:0 0 50% 50%}
+.ticket header{background:var(--ink);color:white;display:flex;justify-content:center;align-items:center;gap:.2em;width:100%;padding:.46em .14em;font-size:1.1em}
+.ticket svg{width:1.25em;height:1.25em}.ticket canvas{width:7.2em;height:6em;object-fit:contain;filter:drop-shadow(0 4px 3px #19365d46)}
+.ticket em{color:#fff;border:2px solid #fff;background:var(--ink);font-style:normal;border-radius:1em;padding:.12em .75em;margin-top:-.4em;z-index:1}
+.ticket strong{padding:.4em .48em;margin:auto}.ticket small{font-size:.81em;color:#48627e;padding:.36em}
+.cardReveal .ticket{font-size:clamp(10px,min(2.5vh,1.45vw),20px);width:12em}
+.typeList{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typeList svg{width:1.75em;height:1.75em;color:white;background:var(--tone);padding:.25em;border-radius:.5em;margin-right:.4em;vertical-align:middle}
+.loss,.storyScreen b.loss{color:#b12c46}.gain,.storyScreen b.gain{color:#087855}
+.storyScreen .choiceBtn small b{display:inline;font-size:1em}
+.promoTable{display:grid;gap:4px;margin:.45em 0}
+.promoTable span{background:#e9f3fa;display:flex;justify-content:space-between;padding:.4em .88em;border-radius:.6em;font-size:.92em}
+.promoTable b{color:#086651}.jobPassport strong{overflow-wrap:anywhere}
+.storyScreen.catalog .choices{max-height:100%;overflow:auto}
+@media(min-width:930px){
+.storyScreen.catalog .choices.shopGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.storyScreen.catalog .shopGrid .choiceBtn{flex-direction:column;text-align:center;padding:.8em .35em;gap:.55em}
+.shopGrid .jobPic{width:min(9em,19vh);height:min(9em,19vh);background:linear-gradient(150deg,#fffad1,#ffc57f)}
+.storyScreen.catalog .shopGrid .careerHint{font-size:.88em}
+}
+.handPanel h2 small{white-space:nowrap}
+.handPanel h2{overflow-wrap:anywhere}
+@media(max-width:620px){.chapterFilm h1{font-size:8.4vw}.handPanel .segments button{white-space:nowrap}}
+.storyScreen .dialogue .choices:has(.choiceBtn:nth-child(4)){grid-template-columns:repeat(4,1fr)}
+.affinity{display:block;background:#f5dce7;height:.56em;border-radius:1em;margin:.19em auto;min-width:5em;overflow:hidden}
+.affinity u{display:block;background:linear-gradient(90deg,#fb7798,#e2347a);height:100%;border-radius:1em;transform-origin:left;animation:fillHeart .65s ease-out both}
+@keyframes fillHeart{from{transform:scaleX(0)}}
+.friendBadge{display:flex;align-items:center;justify-content:center;background:#fffcf6;gap:.68em;color:#853451;border-radius:1.35em;padding:.44em .92em;font-weight:800}
+.friendBadge .portrait{width:2.95em;height:2.95em;background:var(--p)}
+.theater .friendBadge{position:absolute;bottom:3%;box-shadow:0 5px #51365333;animation:pop .42s both}
+.contactList,.myAssets{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:1em}
+.contactList>div{background:#ffe6ed;padding:.38em;border-radius:1.3em;text-align:center}
+.myAssets span{display:grid;place-items:center;background:#e5f2f9;padding:.7em;border-radius:22px}
+.myAssets canvas{width:8em;height:7.6em}
+.settle{padding:8px 12px;background:#eaf3fa;border-radius:18px;margin-bottom:1em}
+.settle .line:last-child{font-size:1.15em;color:#06634e;border:0}
+.profile>.row{flex:none}
+.timeline p{margin:0 0 .4em;text-align:left}.timeline b{display:inline-block;width:4em;color:#116595}
+.hintPop{display:flex;align-items:center;position:fixed;pointer-events:none;z-index:7;top:12vh;left:50%;transform:translateX(-50%);gap:.8em;max-width:60vw;font-size:clamp(12px,1.1vw,17px);color:#fff;background:#102d51f5;padding:.72em 1.26em;box-shadow:0 7px 20px #09274740;border:2px solid white;border-radius:1em;animation:hintFade 5s both}
+.hintPop svg{color:#ffdc65;width:2em;flex:none}.hintPop strong{color:#ffdc65}
+@keyframes hintFade{0%,100%{opacity:0}9%,88%{opacity:1}100%{visibility:hidden}}
+.milestone{position:absolute;bottom:2%;display:flex;align-items:center;padding:.43em 1.8em;gap:.62em;border:3px solid #fff1a8;background:linear-gradient(105deg,#173d71,#175aa0,#193362);box-shadow:0 5px 0 #7e551e66,0 6px 25px #172c544d;color:#fff4ab;letter-spacing:.035em;border-radius:3em;font-size:clamp(16px,2.2vw,36px);font-weight:1000;text-shadow:0 2px #0f2e60;animation:pop .48s both}
+.milestone svg{width:1.3em;height:1.3em}.theater:has(.paySlip) .milestone{bottom:auto;top:-1%;font-size:1em}
+.giftBox{background:linear-gradient(150deg,#fff7d2,#fffaf1 43%,#ffdfe8);border:5px solid white;box-shadow:0 6px #efb13e,0 12px 30px #17335c45;padding:1.1em;border-radius:1.9em;text-align:center;font-size:clamp(11px,min(1.57vw,2.35vh),24px)}
+.giftBox h3{color:#a93a63;display:flex;gap:.5em;align-items:center;justify-content:center;margin:0 0 .8em}
+.giftBox svg{width:1.5em;height:1.5em}
+.giftBox>div,.giftBox>strong{display:flex;align-items:center;justify-content:center;gap:.8em}
+.giftBox>div>span{display:grid;place-items:center;min-width:6.2em;position:relative;font-weight:900;max-width:9em;overflow-wrap:anywhere}
+.giftBox>strong{border-radius:2em;padding:.35em;background:white;font-size:1.22em;margin-top:1.8em;animation:pop .5s 1s both}
+.giftBox i{position:absolute;color:#e59900;top:100%;animation:coinSend .84s calc(.08s * var(--n)) both}
+@keyframes coinSend{0%{opacity:0;transform:translateY(-2em)}35%{opacity:1}100%{opacity:0;transform:translateY(2em) rotateY(1turn)}}
+.chapterFilm{position:fixed;inset:0;background:#1b5586;display:flex;justify-content:center;text-align:center;overflow:hidden;color:#fff;isolation:isolate}
+.chapterFilm #scene{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;object-fit:contain;background:linear-gradient(#53a8d7,#ffc777 65%,#234469);animation:cameraPan 9s ease-in-out infinite alternate;z-index:-2}
+.chapterFilm:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#092447d9 0%,#11446968 30%,transparent 49%,#0d2850e8 100%);border-block:8px solid #ffe097}
+.chapterFilm header{margin-top:12vh;text-shadow:0 4px 0 #123564,0 7px 19px #0c2e60;animation:pop .7s both}
+.chapterFilm small{font-size:clamp(16px,1.8vw,28px);font-weight:900;letter-spacing:.23em;color:#ffe48e}
+.chapterFilm h1{font-size:clamp(32px,6.7vw,100px);margin:.1em 0;letter-spacing:.08em}
+.chapterFilm footer{position:absolute;bottom:4vh;font-size:clamp(14px,1.45vw,23px);font-weight:900;animation:effectAppear .4s .38s both}
+.chapterFilm p{text-shadow:0 2px 3px #0c2447;font-weight:900}.chapterFilm .cpuBar{color:#fff}
+.petals{position:absolute;inset:0;pointer-events:none}
+.petals i{top:-12%;position:absolute;width:1em;height:1.48em;border-radius:90% 0 90% 5%;background:#ffd2e0;box-shadow:0 0 9px #ffe1a7;animation:petalDrop 6s linear infinite}
+.era4 i,.era5 i,.era6 i,.era7 i{background:#ffe789;border-radius:.15em}
+@keyframes petalDrop{0%{transform:translateY(-3vh)}50%{transform:translate(4vw,60vh) rotate(145deg) rotateY(230deg)}100%{transform:translate(-2vw,120vh) rotate(420deg) rotateY(460deg)}}
+@media(max-width:1000px){
+ .turnAction{flex-basis:49%}.turnAction button,.turnAction .primary{font-size:1.5vw}
+ .storyScreen.catalog .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .storyScreen .response .choiceBtn{padding:.32em .45em}
+ .storyScreen .choiceBtn .intent{min-width:1.9em;width:1.9em;height:1.9em}
+}
+@media(max-width:740px) and (min-height:520px){
+ .turnAction{flex-basis:auto;gap:4vw}.turnAction button,.turnAction .primary{font-size:clamp(12px,3.55vw,18px);padding-right:.55em;min-height:3.45em}
+ .turnAction .primary{padding-left:2.3em}
+ .turnAction #miniWheel{width:2.85em;height:2.85em;left:-.6em}
+ .handBtn svg{width:1.4em;height:1.4em}.turnAction small{font-size:.7em}
+ .storyScreen.catalog .choices{grid-template-columns:1fr}
+ .storyScreen .dialogue .choices:has(.choiceBtn:nth-child(4)){grid-template-columns:repeat(2,1fr)}
+ .storyScreen .dialogue .choices:has(.choiceBtn:nth-child(4)) .choiceBtn{font-size:11px}
+ .storyScreen .dialogue .choices:has(.choiceBtn:nth-child(4)) .intent{display:none}
+ .giftBox{padding:1em .4em}.giftBox>div{gap:3px}.giftBox>div>span{min-width:0;font-size:10px}
+ .handPanel{padding:10px 6px 14px}.handPanel h2{font-size:15px}.handPanel .segments button{font-size:12px;padding:.55em .75em}
+ .cardRack{gap:12px}.useCard{flex:0 0 47%}.ticket{font-size:11px}
+ .milestone{font-size:14px;padding:.42em 1em}.theater .friendBadge{font-size:12px}
+ .hintPop{width:88vw;max-width:88vw;top:17vh}
+ .chapterFilm canvas{object-fit:contain;background:linear-gradient(#3589bf,#ffc877 65%,#234469)}
+ .chapterFilm footer{padding:1em}.chapterFilm p{font-size:14px}
+ .settings .segments button{padding:.5em .72em}
+ .catalogNav{gap:.5em}
+}
+@media(max-height:519px){
+ .storyScreen.catalog .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .theater .friendBadge{font-size:10px}.milestone{font-size:12px}
+ .turnAction{gap:2.1vw}.turnAction small{display:none}
+ .giftBox{font-size:9px}.giftBox>strong{margin-top:.3em}
+ .handPanel{gap:5px;padding:9px}.handPanel h2{font-size:13px}.handPanel .segments,.handPanel>.primary{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.hintPop{position:absolute;top:8px;animation:hintFade 6s both!important}}

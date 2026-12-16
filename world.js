@@ -7,6 +7,7 @@ const World = (() => {
   const detour=[...baseRoute.slice(0,6),[1.84,3.39],[3.36,3.78],[4.93,3.93],[6.42,3.39],[7.57,2.39],[8.11,.99],[8.32,-.55],[7.1,-1.51],[5.73,-2.13]];
   let route=baseRoute,branch='';
   const paths={
+    alert:'M12 1L24 22H0ZM10.5 8h3l-.4 7h-2.2ZM10.5 17v3h3v-3Z',
     cards:'M2 5L14 1 15 4H5V20L2 21ZM7 6H22V23H7ZM14.5 9L12.8 12.5 9 13 11.7 15.5 11 19 14.5 17 18 19 17.3 15.5 20 13 16.2 12.5Z',
     people:'M7 4A4 4 0 1 1 7 12A4 4 0 1 1 7 4ZM17 4A4 4 0 1 1 17 12A4 4 0 1 1 17 4ZM0 21V18Q1 12 7 13Q11 13 11.5 18V21ZM12.5 21V18Q13 12 17 13Q23 12 24 18V21Z',
     coin:'M12 1A11 11 0 1 0 12 23A11 11 0 1 0 12 1ZM5 5H9L12 10 15 5H19L15 11H18V13H14V14H18V16H14V19H10V16H6V14H10V13H6V11H9Z',
@@ -156,19 +157,19 @@ const World = (() => {
       ctx.fill();
     };
     pad(height*u*up+u*.052,1.045,'#31433544');
-    pad(height*u*up,1,gold?'#b86303':big?'#af2032':mul(col,.65));
-    pad(height*u*up*.55,1,gold?'#ffae06':big?'#f74249':'#deccb0');
-    pad(0,1,big?'#e9383f':gold?'#fff0a4':'#fffdf3');
-    pad(0,big?.938:.91,big?'#fffcdb':gold?'#db7b06':'#ffffff');
+    pad(height*u*up,1,gold?'#104884':big?'#af2032':mul(col,.65));
+    pad(height*u*up*.55,1,gold?'#1587d9':big?'#f74249':'#deccb0');
+    pad(0,1,big?'#e9383f':gold?'#0866bc':'#fffdf3');
+    pad(0,big?.938:.91,big?'#fffcdb':gold?'#3eaeff':'#ffffff');
     const grad=ctx.createLinearGradient(0,b-ry,0,b+ry);
-    const colors=gold?['#ffffac','#ffdf2c','#ffae02']:[mul(col,1.18),col,mul(col,.9)];
+    const colors=gold?['#79f2ff','#219ae8','#145cc1']:[mul(col,1.18),col,mul(col,.9)];
     colors.forEach((c,i)=>grad.addColorStop(i*.5,c));
     pad(0,big?.861:.842,grad);
     if(gold){
-      ctx.lineWidth=r*.045;ctx.strokeStyle='#ea9108';ctx.beginPath();ctx.ellipse(a,b,r*.71,ry*.71,0,0,TAU);ctx.stroke();
+      ctx.lineWidth=r*.045;ctx.strokeStyle='#ffe58a';ctx.beginPath();ctx.ellipse(a,b,r*.71,ry*.71,0,0,TAU);ctx.stroke();
       ctx.beginPath();ctx.ellipse(a,b,r*.755,ry*.755,0,PI*1.04,PI*1.58);ctx.strokeStyle='#fffbd4';ctx.lineWidth=r*.077;ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+Math.round(r*1.18)+'px Arial,sans-serif';
-      ctx.fillStyle='#fff8c2';ctx.fillText('¥',a,b+r*.11);ctx.fillStyle='#8d4305';ctx.fillText('¥',a,b+r*.04);
+      ctx.fillStyle='#134078';ctx.fillText('¥',a,b+r*.11);ctx.fillStyle='#fff688';ctx.fillText('¥',a,b+r*.04);
       stamp('star',a+r*.62,b-ry*.6,r*.47,'#fffef1',1);
     }else{
       stamp(shape,a,b+u*.04,r*1.11,'#192f5a35');
@@ -526,8 +527,8 @@ const World = (() => {
     }
     visibleChips=[];
     for(const {pt,v,lane} of A.tiles)if(inView(...pt,1.5)){
-      const alt=lane===3,age=p.age+1;
-      const kind=L.tile(v,age,alt?'summit':'',p.paths,lane,p.track==='college'&&age<22);
+      if(v<408&&v%(p.stride||1))continue;
+      const kind=L.tileFor({...p,route:lane===3?'summit':''},v,L.ageAt(p,v),lane);
       visibleChips.push({pt,v,lane,kind});
     }
     visibleChips.sort((a,b)=>depth(...a.pt)-depth(...b.pt));
@@ -543,12 +544,13 @@ const World = (() => {
   function adventure(canvas,s,walk,t,w,h,ratio){
     const p=L.player(s),choose=s.card?.grid==='roads',wide=overview||choose;
     const from=walk?.from??p.pos,to=walk?.to??from,r=walk?.frac??0;
-    const origin=A.point(p,from),dest=A.point(p,to);
-    const [x,z]=origin.map((v,i)=>mix(v,dest[i],r));
+    const smooth=to-from>1&&p.route!=='summit',n=smooth?from+r*(to-from):from;
+    const origin=A.point(p,Math.floor(n)),dest=A.point(p,smooth?Math.ceil(n):to);
+    const [x,z]=origin.map((v,i)=>mix(v,dest[i],smooth?n%1:r));
     const stop=choose?A.main[p.pos+12]:null;
     const focus=choose?[(x+stop[0])/2,(z+stop[1])/2]:[x,z];
     const anchor=panKey&&A.distance(focus,center)<(wide?8:5.25)?center:focus.map(v=>Math.round(v/4)*4);
-    const key=[...anchor,angle,L.lifeStage(p.age+1),p.age+1===19,p.track==='college'&&p.age+1<22,s.players.map(q=>q.home+'@'+q.houseAt+'@'+L.activePath(q,q.houseAt)?.lane).join(','),wide].join('/');
+    const key=[...anchor,angle,p.pos,p.age,p.turns,p.stride,L.lifeStage(p.age+1),p.age+1===19,p.track==='college'&&p.age+1<22,s.players.map(q=>q.home+'@'+q.houseAt+'@'+L.activePath(q,q.houseAt)?.lane).join(','),wide].join('/');
     if(panKey!==key){panKey=key;paintLand(p,anchor,wide,s.players)}
     camera(angle>0?.185:-.23);
     ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);sea(w,h,t);
@@ -605,7 +607,7 @@ const World = (() => {
       if(q===p||q.done)continue;
       const spot=A.point(q,q.pos);if(A.distance(spot,focus)>(wide?32:19))continue;
       const [ax,bz]=spot,key=spot.join(),j=group[key]||0;group[key]=j+1;
-      car(ax+(j%3-1)*.48,bz-.59-Math.floor(j/3)*.49,D.colors[q.id],q.id,0,.46);
+      car(ax+(j%3-1)*.48,bz-.59-Math.floor(j/3)*.49,D.colors[q.id],q.id,0,.46,q);
     }
     oval(x,z,.24,.79+.07*Math.sin(t*5),.55,'#fff19daa');
     car(x,z,D.colors[p.id],p.id,walk?.hop||.024*Math.sin(t*4),wide?1.12:1,p);
@@ -684,7 +686,8 @@ const World = (() => {
     }
     if(driven.length>1)line(driven,'#165079',6);
     for(const {pt:[x,z],v,lane} of A.tiles){
-      const t=L.tile(v,p.age+1,lane===3?'summit':'',p.paths,lane);
+      if(v<408&&v%(p.stride||1))continue;
+      const t=L.tileFor({...p,route:lane===3?'summit':''},v,L.ageAt(p,v),lane);
       if(!L.mandatory(t)&&v!==0){ellipse(X(x),Y(z),2,2,'#fff');continue}
       ellipse(X(x),Y(z),12,12,'#df3545');ellipse(X(x),Y(z),9,9,'#fff');ellipse(X(x),Y(z),6,6,'#ffb702');
     }

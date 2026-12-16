@@ -29,9 +29,9 @@ const Art=(()=>{
     for(let i=0;i<10;i++){
       c.save();c.rotate(i*T/10);
       c.beginPath();c.moveTo(0,0);c.arc(0,0,194,-Math.PI*.6,-Math.PI*.4);c.closePath();
-      c.fillStyle=(eligible&&!eligible.includes(i+1))||target&&i+1<target?'#537a9c':sectors[i];c.fill();
+      c.fillStyle=(eligible&&!eligible.includes(i+1))||target&&i+1>target?'#536985':target?(i%2?'#0aac82':'#00896c'):sectors[i];c.fill();
       c.strokeStyle='#fff4d8';c.lineWidth=4;c.stroke();
-      if(eligible?.includes(i+1)||target&&i+1>=target)badge(c,'star',0,-179,16,'#fff8b3');
+      if(eligible?.includes(i+1)||target&&i+1<=target)badge(c,'star',0,-179,16,'#fff8b3');
       type(c,i+1,0,-135,i===9?48:58,'#fff','#14315a45',7);
       c.restore();
     }
@@ -389,7 +389,11 @@ const Art=(()=>{
       confetti(c,700,280,t,40);return;
     }
     if(card.options?.some(o=>o.e.route)){forkScene(c,t);return}
-    if(scene==='love'||scene==='wedding'||scene==='baby'){
+    if(card.friend!=null&&scene!=='love'){
+      person(c,p.id,260,249,1.05,t,'wave',p.age,null,p.gender);
+      const q=D.partners[card.friend];person(c,q[3],440,249,1.05,t+.4,'wave',p.age,null,q[4]);
+      badge(c,'star',350,112+sin(t*3)*8,42,'#ffdd46',sin(t)*.2);
+    }else if(scene==='love'||scene==='wedding'||scene==='baby'){
       const q=D.partners[p.partner]?.[3]??(p.id+2)%8;
       const dx=70+Math.max(0,1-t)*65;
       const suit=(id,x,gender,time)=>person(c,id,x,249,1.13,time,scene==='wedding'?(gender?'wed':'cheer'):'wave',p.age,scene==='wedding'?(gender?'#fff':'#324472'):null,gender);

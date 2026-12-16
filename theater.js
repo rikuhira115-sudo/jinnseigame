@@ -17,7 +17,7 @@ const Theater=(()=>{
     return [...choose].sort((a,b)=>a-b).map(i=>film[i]);
   }
   function title(p){
-    return p.route==='summit'&&p.award>500?'星をつかんだ挑戦者':p.kids.length>1?'にぎやかな家族の物語':p.pursuits.length>=3?'世界を旅した夢追い人':p.wins>4?'島のチャンピオン':p.married?'ふたりで歩いた海辺の道':p.stage===3?Life.role(p)+'への道':p.items.length>=24?'思い出のコレクター':'海風と歩いた人生';
+    return p.route==='summit'&&p.award>500?'星をつかんだ挑戦者':p.kids.length>1?'にぎやかな家族の物語':p.wins>4?'島のチャンピオン':p.married?'ふたりで歩いた海辺の道':p.stage===3?Life.role(p)+'への道':p.items.length>=9?'思い出のコレクター':'海風と歩いた人生';
   }
   function filmView(p,esc){
     return '<article class="film"><small>人生のアルバム　／　'+esc(p.name)+'</small><h2>'+esc(title(p))+'</h2><div class="print"><canvas width="1050" height="420" id="movie"></canvas><b id="subtitle"></b></div><div id="frames"></div><button data-do="endfilm" data-first class="white">スキップ</button></article>';
@@ -34,7 +34,7 @@ const Theater=(()=>{
       tone(note,.95,'sine',.074);tone(note*1.5,.8,'sine',.04,.42);tone(note/2,1.6,'triangle',.06);
       el.parentNode.animate?.([{transform:'translateX(70px) rotate(4deg)',opacity:0},{transform:'rotate(-1deg)',opacity:1}],{duration:370});
     }
-    Art.vignette(el,e.scene,{...m.p,age:e.age,job:e.job,partner:e.partner},t,{child:e.child,cast:e.group,shared:!!e.group},e.prop);
+    Art.vignette(el,e.scene,{...m.p,age:e.age,job:e.job,partner:e.partner},t,{child:e.child,cast:e.group,shared:!!e.group,house:e.label.includes('購入')&&e.scene==='home'?e.house:undefined,car:e.label.includes('購入')&&e.scene==='city'?e.car:undefined},e.prop);
   }
   function stage(s,portrait,esc,fmt){
     const list=Life.ranking(s),r=s.card.honor;
