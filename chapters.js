@@ -100,6 +100,7 @@ const Chapters=(()=>{
     if(p.job===14)return '35歳でコーチへ';
     return Life.nextPromotion(p);
   }
+  commissions[27]=["みんなの声を重ねる","仲間と息を合わせる","後輩のライブ講座","島の夏祭りから出演の依頼が届いた。"];
   return {classes,memories,detours,outings,commissions,tournaments,marks,levels,level,grade,nextLevel,direction};
 })();
 if(typeof module!=='undefined')module.exports=Chapters;

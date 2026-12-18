@@ -13,7 +13,7 @@
   let mode='normal';
   const key='life-journey-v10',esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const fmt=L.money,who=()=>L.player(s);
-  let jobPage=0,shortDays=load('life-fast-days')!==false,rememberFocus=null;
+  let jobPage=0,shortDays=false,rememberFocus=null;
   let fireworksAt=null;
   let observing=false,rapid=false,movie=null,finale=false;
 
@@ -60,18 +60,18 @@
     tools.hidden=!!movie||finale||!!overlay||s?.phase==='results';
     if(tools.dataset.signature===signature)return;
     tools.dataset.signature=signature;
-    tools.innerHTML=(s?btn('race',icon('trophy')+'表彰','small')+btn('speed',icon('fast')+(fast?'2倍':'等速'),'small'):ico('help','book','遊び方')+ico('pads','pad','Joy-Con 設定'))+
+    tools.innerHTML=(s?btn('speed',icon('fast')+(fast?'2倍':'等速'),'small'):ico('help','book','遊び方')+ico('pads','pad','Joy-Con 設定'))+
       btn('sound',icon('volume')+(sound?'':'<i>×</i>'),'circle','aria-label="音 '+(sound?'ON':'OFF')+'"')+
       (s?ico('pause','pause','ポーズ'):'');
   }
   function title(){
-    const prev=load(),can=prev?.version===10;
+    const prev=load(),can=[10,11].includes(prev?.version);
     root.innerHTML='<div class="titleScreen"><div class="titleBlock">'+
       '<div class="logo" aria-label="LIFE 人生の選択"><div class="sunburst"></div><div class="logoLetters" aria-hidden="true">'+
       [...'LIFE'].map((x,i)=>'<span style="--i:'+i+'">'+x+'</span>').join('')+'</div><h1><i>★</i> 人生の選択 <i>★</i></h1></div>'+
       '<div class="titleMenu">'+(can&&prev.phase!=='results'?primary('resume',icon('flag')+'つづきから'):primary('setup',icon('play')+'はじめから'))+
       (can?(prev.phase==='results'?btn('resume',icon('trophy')+'前回の結果','white'):btn('setup',icon('play')+'はじめから','white')):'')+'<div class="subMenu">'+btn('help',icon('book')+'遊び方','white')+'</div></div></div>'+
-      '<div class="caption">'+(!can&&load('life-journey-v6')?'旧版の記録は保管中。進路と購入履歴の形式が変わったため「はじめから」を選んでください。':icon('pad')+' 1〜6人　・　CPU対戦対応　Ver.10')+'</div><canvas id="titleFriends" width="980" height="440"></canvas></div>';
+      '<div class="caption">'+(!can&&load('life-journey-v6')?'旧版の記録は保管中。進路と購入履歴の形式が変わったため「はじめから」を選んでください。':icon('pad')+' 1〜6人　・　CPU対戦対応　Ver.11')+'</div><canvas id="titleFriends" width="980" height="440"></canvas></div>';
   }
   function setup(){
     const seg=(id,label,on)=>btn(id,label,on?'sel':'');
@@ -121,7 +121,7 @@
   }
   function cardView(id,n=1){
     const it=D.items[id],col=['#1384aa','#d65c77','#5660c5','#db8430','#0c9c81','#a65e29','#a75baa','#148e74'][Math.floor(id/4)%8];
-    return '<div class="pictureCard '+(it.value>=340?'foil':'')+'" style="--card:'+col+'"><small>No. '+String(id+1).padStart(2,'0')+'</small><canvas class="token" width="156" height="116" data-token="'+it.id+'"></canvas>'+'<b>'+it.name+'</b><small>'+'評価 '+fmt(it.value)+' / 枚</small>'+(n?'<em>×'+n+'</em>':'')+'</div>';
+    return '<div class="pictureCard '+(s?.phase==='results'&&it.value>=340?'foil':'')+'" style="--card:'+col+'"><small>No. '+String(id+1).padStart(2,'0')+'</small><canvas class="token" width="156" height="116" data-token="'+it.id+'"></canvas>'+'<b>'+it.name+'</b><small>'+(s?.phase==='results'?'評価 '+fmt(it.value)+' / 枚':'決算で鑑定')+'</small>'+(n?'<em>×'+n+'</em>':'')+'</div>';
   }
   function awardMeasure(record){
     const id=record.id;
@@ -159,7 +159,7 @@
   }
   function friendBadge(p,id){
     const [name,, ,face,gender]=D.partners[id],f=L.contact(p,id);
-    return '<div class="friendBadge">'+portrait(face,p.age,gender)+'<div><b>'+name+'</b>　'+L.relation(p,id)+'　♥ '+f.affinity+Deck.meter(f)+'</div></div>';
+    return '<div class="friendBadge">'+portrait(face,p.age,gender)+'<div><b>'+name+'</b>　'+L.relation(p,id)+'　'+L.stars(id)+Deck.meter(f)+'</div></div>';
   }
   function contacts(p){
     return '<div class="contactList">'+(p.friends.map(f=>'<div>'+friendBadge(p,f.id)+'<small>'+f.age+'歳で出会う ・ '+f.dates+'回デート</small></div>').join('')||'<p>小学校から、出会った友人がここに並びます。</p>')+'</div>';
@@ -180,9 +180,9 @@
     const tabs=[['hand','使用カード'],['album','収集カード '+p.items.length+'枚'],['friends','交友 '+p.friends.length+'人']];
     const bar='<div class="segments">'+tabs.map(([key,title])=>btn(key,title,id===key?'sel':'',id===key?'data-first':'')).join('')+'</div>';
     const list=D.items.filter(it=>p.items.includes(it.id)).map(it=>btn('orig'+p.id+'-'+it.id,cardView(it.id,p.items.filter(x=>x===it.id).length),'plate')).join('');
-    const content=id==='hand'?'<p>'+(p.used?'使用済み。次の自分の番で、また1枚使えます。':'移動前に1枚まで。確定する前なら戻れます。')+'</p><div class="cardRack">'+(own.map(k=>actionCard(k,p)).join('')||'<p>手札は空です。紫のカードマスを目指そう！</p>')+'</div>':
-      id==='album'?'<p>合計 '+fmt(L.collection(p))+'　ダブりもすべて決算に加算</p><div class="album">'+(list||'<p>まだ収集カードはありません。</p>')+'</div>'+(s.players.length>1&&p.traded!==p.turns?btn('swap','ダブりを交換する','white tradeBtn'):''):
-      '<p>好感度は100まで。交友関係カードから誘えます。</p>'+contacts(p);
+    const content=id==='hand'?'<p>'+(p.used?'使用済み。次の自分の番で、また1枚使えます。':'移動前に1枚まで。確定する前なら戻れます。')+'</p><div class="cardRack">'+(own.map(k=>actionCard(k,p)).join('')||'<p>手札は空です。就職すると購入券と転職カードを受け取れます。</p>')+'</div>':
+      id==='album'?'<p>価値は決算で発表。ダブりもすべて決算に加算</p><div class="album">'+(list||'<p>まだ収集カードはありません。</p>')+'</div>'+(s.players.length>1&&p.traded!==p.turns?btn('swap','ダブりを交換する','white tradeBtn'):''):
+      '<p>星が少ないほど仲良くなりやすいよ。恋愛マスや恋愛カードで誘おう。</p>'+contacts(p);
     return setModal(id,'<h2>'+portrait(p.id,p.age)+esc(p.name)+'のカード <small>'+fmt(p.cash)+'</small></h2>'+bar+'<div class="handScroll">'+content+'</div>'+closeBtn(),'handPanel');
   }
   function game(){
@@ -196,12 +196,11 @@
     root.dataset.mode=map?'map':spin?'wheel':'story';
     let html=ceremony()?'':map?status(p)+mapInfo(p)+standings():Deck.top(p);
     if(ready){
-      const path=L.trail(p,10),ahead=L.trail(p,L.INTERVAL),dist=ahead.length,next=ahead.at(-1);
-      const target=next===L.GOAL?'ゴール':p.route==='summit'?'逆転の挑戦':next===420?'記念盾':next===408?'最後の分岐':L.forks.includes(next)?'寄り道の分岐':'収入マス';
+
       const controls=matchMedia('(pointer:coarse)').matches?'タップで決定':padCount?'パッド '+(assigned()+1)+' で決定':'Enter / Space で決定';
-      html+='<div class="mapTools">'+btn('island',icon('map')+' 島全体','white atlasButton','aria-label="島全体のマップ" title="島全体のマップ（M）"')+btn('zoom','⤢','circle','aria-label="周囲を広く見る・元に戻す" title="周囲を広く見る・元に戻す"')+btn('turn','↻','circle','aria-label="視点を回す"')+ico('guide','list','進行方向とマス一覧')+'</div>'+
-        '<div class="routeDock" style="--p:'+D.colors[p.id]+'"><div class="forecastBox"><div class="routeLead"><b>'+s.year+'巡目　'+esc(p.name)+'の番</b><span>'+target+'まで <strong>'+dist+'</strong> マス</span></div>'+
-        '<div class="trackForecast">'+path.map((pos,i)=>{const t=L.tileFor(p,pos),[title,k,col]=D.types[t]||['ゴール','flag','#e3535b'];return '<span '+tileMark(t,pos)+' style="--tile:'+col+'"><i>'+icon(k)+'</i><b>'+(i+1)+'</b><small>'+(t==='gift'?'記念品':title)+'</small></span>'}).join('')+'</div></div>'+
+      html+='<div class="mapTools">'+btn('island',icon('map')+' 島全体','white atlasButton','aria-label="島全体のマップ" title="島全体のマップ（M）"')+btn('zoom','⤢','circle','aria-label="周囲を広く見る・元に戻す" title="周囲を広く見る・元に戻す"')+'</div>'+
+        '<div class="routeDock" style="--p:'+D.colors[p.id]+'"><div class="boardLegend">'+
+        Object.values(D.spaces).map(([name,key,color])=>'<span><i style="background:'+color+'">'+icon(key)+'</i>'+name+'</span>').join('')+'</div>'+
         '<div class="turnAction">'+(auto?'<div class="cpuBar">'+icon('fast')+' CPUの手番</div>':p.route==='summit'?primary('roll',icon('flag')+(p.attempts===3?'ゴールへ':'次の挑戦へ')):
           btn('hand',icon('cards')+'<span>カードを見る<small>'+(p.used?'この手番は使用済み':'使えるカード '+Object.keys(R.cards).filter(id=>!L.cardReason(p,id)).length+'種類')+'</small></span>','handBtn')+
           primary('roll','<canvas id="miniWheel" width="168" height="168"></canvas><span>ルーレットを回す<small>'+controls+'</small></span>'))+'</div></div>';
@@ -214,7 +213,7 @@
       const head=move?'どこまで進める？':c.heading,k=c?.test?.kind,isAward=k==='honor';
       const target=c?.test?.target;
       const legend=isAward?'<div class="prizeList">'+L.awards.map(a=>'<span class="'+(c.test.eligible.includes(a.id+1)?'':'spent')+'"><b>'+(a.id+1)+'</b>'+a.name+'</span>').join('')+'</div>':'';
-      const label=move?'移動':({salary:'変動給',exam:'入試',hire:'採用',gift:'お祝い',date:'お誘い',confess:'告白',marry:'結婚',treasure:'収集カード',contest:'大会',summit:'逆転',honor:'表彰'})[k]||'挑戦';
+      const label=move?'移動':({promotion:'昇格',salary:'変動給',exam:'入試',hire:'採用',gift:'お祝い',date:'お誘い',confess:'告白',marry:'結婚',treasure:'収集カード',contest:'大会',summit:'逆転',honor:'表彰'})[k]||'挑戦';
       html+='<div class="playLayer spinLayer storyScreen '+(isAward?'raffle':k==='summit'?'summit':'')+'"><div class="theater"><div class="wheelArea"><canvas width="850" height="850" id="wheel"></canvas><b hidden id="drawn"></b></div>'+legend+'</div>'+
         '<div class="dialogue spinPanel"><div class="spinWords"><h2><span class="storyLabel">'+label+'</span>'+esc(head)+'</h2><p>'+(move?'出た数だけ進みます。収入や分岐では必ず止まります。':esc(c.text))+'</p>'+
         (target?'<div class="probability">'+Array.from({length:10},(_,i)=>'<b class="'+(i+1<=target?'hit':'')+'">'+(i+1)+'</b>').join('')+'<strong>'+(k==='contest'?'優勝 ':'成功 ')+target*10+'%</strong>'+(c.odds?'<small>'+esc(c.odds)+'</small>':'')+'</div>':'')+'</div>'+
@@ -222,6 +221,7 @@
     }else if(c){
       const report=s.phase==='report',grid=c.grid||'',long=['jobs','dates'].includes(grid),fork=grid==='roads',jobs=grid==='jobs';
       const [label,mark,tint]=Deck.signature(p,c);
+      const allowBack=s.pending&&(s.pending!=='heart'||c.parent);
       const opts=c.options.map((o,i)=>({o,i}));
       let visible=opts,controls='';
       if(jobs){
@@ -229,8 +229,8 @@
         const pages=Math.ceil(list.length/6);
         jobPage=Math.max(0,Math.min(pages-1,jobPage));
         visible=list.slice(jobPage*6,jobPage*6+6);
-        controls=(s.pending&&!auto?btn('reselect',icon('back')+' 戻る','white'):'')+btn('prevPage','‹　前へ','white')+'<strong>'+(jobPage+1)+' / '+pages+'</strong>'+btn('nextPage','次へ　›','white',visible.every(x=>x.o.disabled)?'data-first':'');
-      }else if(s.pending&&!auto)controls=btn('reselect',icon('back')+' 選び直す','white');
+        controls=(allowBack&&!auto?btn('reselect',icon('back')+' 戻る','white'):'')+btn('prevPage','‹　前へ','white')+'<strong>'+(jobPage+1)+' / '+pages+'</strong>'+btn('nextPage','次へ　›','white',visible.every(x=>x.o.disabled)?'data-first':'');
+      }else if(allowBack&&!auto)controls=btn('reselect',icon('back')+' 選び直す','white');
       const first=visible.find(x=>!x.o.disabled)?.i;
       const options=visible.map(({o,i},n)=>Deck.option(o,i,p,c,auto,first,n)).join('');
       const gained=c.item!=null;
@@ -238,13 +238,13 @@
       const scene=c.honor?Theater.stage(s,portrait,esc,fmt):long?'<div class="choices '+grid+(c.shop?' shopGrid':'')+'">'+options+'</div>':fork?'':art;
       const addition=(c.feature?'<div class="milestone">'+icon('star')+esc(c.feature)+'</div>':'')+(c.friend!=null?friendBadge(p,c.friend):'')+(c.got?'<div class="cardReveal">'+actionCard(c.got,p,true)+'</div>':'')+(gained?'<div class="cardReveal"><small>カード獲得</small>'+cardView(c.item,p.items.filter(id=>id===c.item).length)+'</div>':'');
       const heading=c.explanation?'答え合わせ':c.honor?'第'+s.honors.length+'賞　'+c.heading:c.heading;
-      const note=c.quiz?'時間制限なし。正解で知力＋2、＋'+fmt(p.age<20?8:80)+'。不正解でも変化なし。':c.honor?c.text+'　'+awardMeasure(c.honor)+' ／ '+(c.honor.winners.length>1?'1人あたり '+fmt(c.honor.share):'賞金 1億円'):Deck.prose(p,c);
+      const note=c.quiz?'時間制限なし。正解で知力アップ、＋'+fmt(p.age<20?8:80)+'。不正解でも変化なし。':c.honor?c.text+'　'+awardMeasure(c.honor)+' ／ '+(c.honor.winners.length>1?'1人あたり '+fmt(c.honor.share):'賞金 1億円'):Deck.prose(p,c);
       const next=c.honor?(s.honors.length===4?'最終順位へ':'次の賞へ'):p.done||s.queue.length?'つづける':s.players.filter(q=>!q.done).length===1?'次の年へ':'次の手番へ';
       const quick=c.brief&&shortDays&&!auto;
       const prompt=report?Deck.receipt(c)+actionBtn('continue',next+'　›'):long?'<div class="catalogNav">'+(controls||'<span>上の一覧から選ぼう</span>')+'</div>':'<div class="choices '+grid+(c.shop?' shopGrid':'')+'">'+options+'</div>';
       const breadcrumb=report?(c.cause||c.next||''):'';
       const tag=jobs?'<div class="careerSkills">'+D.stats.map((x,i)=>'<span>'+x+' '+Deck.grade(p.skill[i])+'</span>').join('')+'</div>':'';
-      const back=!long&&s.pending&&!auto?btn('reselect',icon('back')+' 選び直す','editPick'):'';
+      const back=!long&&allowBack&&!auto?btn('reselect',icon('back')+' 選び直す','editPick'):'';
       html+='<div class="playLayer storyScreen '+(fork?'roadChoice':long?'catalog':c.honor?'ceremony':'')+(report?' aftermath':'')+(quick?' quickDay':'')+'" style="--accent:'+tint+'">'+
         '<div class="theater">'+scene+addition+'</div><div class="dialogue"><div class="storyHead"><span class="storyLabel">'+icon(mark)+label+'</span><h2>'+esc(heading)+'</h2>'+tag+back+'</div>'+
         '<p>'+Deck.color(note)+(breadcrumb?'<span class="callbackText">'+esc(breadcrumb)+'</span>':'')+'</p><div class="response">'+prompt+'</div>'+(quick?'<i class="briefClock" id="briefClock"></i>':'')+'</div></div>';
@@ -264,10 +264,10 @@
   }
   function tileMark(t,pos){
     const stop=L.mandatory(t);
-    return 'class="'+(stop?'isStop ':'')+(['cash','pay'].includes(t)?'isCoin ':'')+(['all','show','find','work','market','learn','home','gift'].includes(t)?'isSquare':'')+'" title="'+pos+'マス目・'+(D.types[t]?.[0]||'ゴール')+(stop?'（必ず止まる）':'')+'"';
+    return 'class="'+(stop?'isStop ':'')+(['cash','pay'].includes(t)?'isCoin ':'')+(['all','show','find','work','market','learn','home','gift'].includes(t)?'isSquare':'')+'" title="'+pos+'マス目・'+(D.spaces[L.space(t)]?.[0]||'ゴール')+(stop?'（必ず止まる）':'')+'"';
   }
   function tileIcon(pos,age,num){
-    const t=L.tileFor(who(),pos,age),[name,k,col]=D.types[t]||['ゴール','flag','#fb5558'];
+    const t=L.tileFor(who(),pos,age),[name,k,col]=D.spaces[L.space(t)];
     return '<span '+tileMark(t,pos)+' style="--tile:'+col+'">'+icon(k)+'<small>'+num+'</small></span>';
   }
   function results(){
@@ -339,9 +339,9 @@
     if(id==='help')return setModal(id,'<h2>遊び方</h2><div class="help">'+
       Object.values(R.tips).map(([k,v])=>'<h3>'+k+'</h3><p>'+v+'</p>').join('')+
       '<h3>ルーレットと能力</h3><p>能力は E・D・C・B・A・S の6段階。入試や採用、大会、恋愛は緑の数字で成功。70％なら1〜7です。就活で不採用ならフリーター、転職時は現職を続けます。</p>'+
-      '<h3>島の歩き方</h3><div class="typeList">'+Object.values(D.types).map(([name,k,col])=>'<span style="--tone:'+col+'">'+icon(k)+name+'</span>').join('')+'</div><p>大きなSTOPでは必ず停止。青い金貨が収入日、小さな金貨は臨時収入。寄り道は少し先で合流します。短時間モードは1手で数年進みます。</p>'+
-      '<h3>給料と家族</h3><p>会社員・公務員・医師・コーチは固定給。ほかは出目×単価。サッカー選手は35歳でコーチになります。勤続年数で昇進し、転職すると最初から。交友関係は異性の友人への告白から交際、好感度60以上でプロポーズへ。子どもは6歳で教育費120万円、25歳から給与が全額入ります。</p>'+
-      '<h3>カードと決算</h3><p>使用カードに資産価値はありません。収集カードはダブりも数え、1手に1回ダブり同士を交換できます。星降り岬を選ぶとカードと最後の収入を失い、残り4年に。3回の挑戦で毎回1〜5なら1億円、6〜10なら0円です。</p>'+
+      '<h3>島の歩き方</h3><div class="typeList">'+Object.values(D.spaces).map(([name,k,col])=>'<span style="--tone:'+col+'">'+icon(k)+name+'</span>').join('')+'</div><p>星はいいイベント、赤はトラブル、ハートは恋愛、青は給料日。STOPでは必ず止まります。</p>'+
+      '<h3>仕事と家族</h3><p>会社員・公務員・医師・コーチは固定給。アイドルは魅力で採用率が変わります。昇格試験に失敗しても現職と給与を維持し、在職中なら2年後に再挑戦。学生のハートは出会い、大人はデートや告白へ。星が少ないほど親しくなりやすく、星が多いほど結婚後の給与は高めです。子どもは25歳から給与が入ります。</p>'+
+      '<h3>カードと決算</h3><p>家・車の購入券、転職カード、恋愛カードを移動前に使えます。収集カードの価値は決算で発表。収集カードはダブりも数え、1手に1回ダブり同士を交換できます。星降り岬を選ぶとカードと最後の収入を失い、残り4年に。3回の挑戦で毎回1〜5なら1億円、6〜10なら0円です。</p>'+
       '<p>10賞から4賞を抽選。1賞1億円で同率なら全員が0でも山分け。現金（マイナスなら負債）＋家＋車＋収集カード＋賞金で競います。</p>'+
       '<h3>操作</h3><p>矢印で移動、Enter・スペースで決定、Escで戻るかポーズ。Cでカード、Rで記録、Tで表彰、Mで地図。番号キーで選択、職業一覧はPageUp・PageDownで切り替え。「ひとやすみ」で日常の自動送りとCPU短縮を変更できます。</p></div>'+closeBtn());
     if(id==='pads'){
@@ -353,19 +353,18 @@
         '<div class="row">'+btn('pads','再確認','white')+closeBtn()+'</div>');
     }
     if(id==='island'){
-      const p=who(),path=L.trail(p,L.INTERVAL),end=path.at(-1);
-      const target=end===L.GOAL?'ゴール':p.route==='summit'?'逆転の挑戦':end===420?'思い出の港':end===408?'最後の分岐':L.forks.includes(end)?'収入と寄り道の分岐':'収入マス';
+      const p=who();
       const where=p.route==='summit'?'星降り岬':D.regions[Math.floor(p.pos/24)][0];
       setModal(id,'<div class="atlasHeading">'+icon('map')+'<b>島全体のマップ</b><span>P'+(p.id+1)+'　'+where+'　'+p.pos+' / 434</span></div>'+
         '<canvas id="atlas" width="1600" height="980" aria-label="島のコース全体。紺色はこれまでの道、赤い丸は必ず止まるマス"></canvas>'+
         '<div class="atlasKey"><span>歩んだ道</span><span>みんなの道</span><span>恋愛・家族</span><span>寄り道</span><span>逆転</span><span>必ず止まる</span></div>'+
-        '<div class="atlasFoot"><strong>'+target+'まで あと '+path.length+' マス</strong>'+closeBtn()+'</div>','atlasPanel');
+        '<div class="atlasFoot"><strong>緑はいいイベント、赤はトラブル、桃色は恋愛、青は給料日</strong>'+closeBtn()+'</div>','atlasPanel');
       World.atlas($('atlas'),s);return;
     }
     if(id==='guide'){
       const p=who();
       return setModal(id,'<h2>進む方向のマス</h2><p>地点 '+p.pos+' からの道順。赤いふちの大きなマスでは必ず止まります。</p><div class="legend">'+
-        L.trail(p,20,false).map(k=>{return '<div>'+tileIcon(k,L.ageAt(p,k),k)+(D.types[L.tileFor(p,k)]?.[0]||'ゴール')+'</div>'}).join('')+'</div>'+
+        L.trail(p,20,false).map(k=>{return '<div>'+tileIcon(k,L.ageAt(p,k),k)+(D.spaces[L.space(L.tileFor(p,k))]?.[0]||'ゴール')+'</div>'}).join('')+'</div>'+
         '<p>小さな金貨は止まったときだけ臨時収入。大きな金貨は必ず止まる収入日です。分岐や年齢によって先のマスは変わります。</p>'+closeBtn());
     }
     if(id==='details'||id.startsWith('inspect')){
@@ -374,14 +373,14 @@
       const plates=album.map(it=>btn('orig'+p.id+'-'+it.id,cardView(it.id,p.items.filter(x=>x===it.id).length),'plate')).join('');
       const assets='<div class="settle">'+line(p.cash<0?'負債':'現金',p.cash<0?L.signed(p.cash):fmt(p.cash))+
         line(D.homes[p.home][0],fmt(D.homes[p.home][2]))+line(Journey.cars[p.car][0],fmt(Journey.cars[p.car][2]))+
-        line('収集カードの評価額',fmt(L.collection(p)))+line('賞金',fmt(p.prize/60))+line('総資産',fmt(L.total(p)))+'</div>';
+        (s.phase==='results'?line('収集カードの評価額',fmt(L.collection(p)))+line('賞金',fmt(p.prize/60))+line('総資産',fmt(L.total(p))):'')+'</div>';
       return setModal(id,'<h2>'+portrait(p.id,p.age)+esc(p.name)+'　'+D.genders[p.gender]+'・'+p.age+'歳</h2><div class="records">'+
         (p.done?assets:'')+Deck.abilities(p)+
-        '<div class="cardCount"><b>収集カード '+p.items.length+'枚　'+album.length+'種類</b><strong>'+fmt(L.collection(p))+'</strong></div>'+
-        (plates?'<div class="album">'+plates+'</div>':'<p>'+(p.route==='summit'?'星降り岬で収集カードを手放しました。':p.done?'収集カードは0枚でした。':'まだ収集カードはありません。紫のカードマスやイベントで集めよう！')+'</p>')+
+        '<div class="cardCount"><b>収集カード '+p.items.length+'枚　'+album.length+'種類</b><strong>'+(s.phase==='results'?fmt(L.collection(p)):'決算で鑑定')+'</strong></div>'+
+        (plates?'<div class="album">'+plates+'</div>':'<p>'+(p.route==='summit'?'星降り岬で収集カードを手放しました。':p.done?'収集カードは0枚でした。':'まだ収集カードはありません。緑の星や人生の節目で集めよう！')+'</p>')+
         (p===who()&&s.phase==='ready'&&!p.cpu&&s.players.length>1&&p.traded!==p.turns&&p.items.length>new Set(p.items).size?btn('swap','ダブったカードを交換する','white'):'')+
         (p.done?'':assets)+
-        line(p.done?'最後の職業':'職業',p.done?(L.role(p)||'なし'):L.title(p))+line('家族',(D.partners[p.partner]?.[0]||'')+' '+L.family(p)+(p.partner>=0?'　好感度 '+L.contact(p,p.partner).affinity:''))+
+        line(p.done?'最後の職業':'職業',p.done?(L.role(p)||'なし'):L.title(p))+line('家族',(D.partners[p.partner]?.[0]||'')+' '+L.family(p)+(p.partner>=0?'　'+L.stars(p.partner)+(p.married?'　給料日ごとに＋'+fmt(D.partnerJobs[p.partner].wage):''):''))+
         p.children.map((q,i)=>line(q.name+'・'+q.personality+'　'+(p.age-p.kids[i])+'歳',p.age-p.kids[i]>=25?q.dream+'・収入日ごとに'+fmt(q.wage):p.age-p.kids[i]>=5?q.dream+'が夢':'成長中')).join('')+
         (p.kids.length?line('子どもの給与累計',fmt(p.childEarnings||0)):'')+line('クイズ正解',(p.correct||0)+'問')+
         '<h3>交友関係</h3>'+contacts(p)+possessions(p)+
@@ -550,7 +549,7 @@
     }
     if(id.startsWith('offer')){
       const give=+id.slice(5);
-      const list=s.players.filter(q=>q!==p&&!q.done).flatMap(q=>dupes(q).filter(it=>it.id!==give).map(it=>btn('want'+[q.id,give,it.id].join('-'),esc(q.name)+'の「'+it.name+'」 '+fmt(it.value),'white tradeBtn'))).join('');
+      const list=s.players.filter(q=>q!==p&&!q.done).flatMap(q=>dupes(q).filter(it=>it.id!==give).map(it=>btn('want'+[q.id,give,it.id].join('-'),esc(q.name)+'の「'+it.name+'」','white tradeBtn'))).join('');
       return setModal('choosePartner','<h2>「'+D.items[give].name+'」と何を交換する？</h2>'+(list||'<p>ほかの人に交換できるダブりがありません。</p>')+btn('swap','戻る','white')+closeBtn(),'stack profile');
     }
     const [other,give,take]=id.replace(/^[a-z]+/,'').split('-').map(Number),q=s.players[other];

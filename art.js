@@ -55,10 +55,15 @@ const Art=(()=>{
     g.addColorStop(0,'#ffffff40');g.addColorStop(.6,'#ffffff00');g.addColorStop(1,'#3616393b');
     oval(c,x,y,r,r,col);oval(c,x,y,r,r,g);
   }
-  professions.push('#13ad97','#fa4f65','#2e5797');
+  professions.push('#13ad97','#fa4f65','#2e5797','#f54f99');
   function profession(c,k,x,y,s){
     c.save();c.translate(x,y);c.scale(s,s);
-    if(k===24){
+    if(k===27){
+      badge(c,'star',-32,-137,32,'#ffca38');
+      rect(c,32,-85,9,42,'#502654',4);
+      polish(c,36,-86,12,'#ffdf77');
+      poly(c,'#fff6c5',-20,-66,0,-57,20,-66,20,-45,0,-54,-20,-45);
+    }else if(k===24){
       rect(c,-44,-147,88,16,'#008a83',7);rect(c,-36,-138,85,8,'#5ae7ce',5);rect(c,-18,-54,36,25,'#fff6d5',5);
     }else if(k===25){
       for(const d of [-1,1])rect(c,d*47-8,-116,16,28,'#212e58',7);

@@ -9,12 +9,12 @@ let seed=130001;
 function seq(n){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed/4294967296*n)}
 assert.throws(()=>L.create(team(7)),RangeError);
 assert.equal(L.GOAL,434);
-assert.equal(D.openings.length,8);
+assert.equal(D.openings.length,9);
 const R=require('./rules.js'),J=require('./journey.js'),Q=require('./quiz.js'),C=require('./chapters.js');
 const clone=s=>L.resume(JSON.parse(JSON.stringify(s)));
 Object.defineProperty(global,'crypto',{value:{getRandomValues(v){v[0]=seq(256)}}});
 assert.equal(L.resume({version:6}),null);
-assert.equal(D.items.length,70);
+assert.equal(D.items.length,71);
 assert.equal(D.jobs.length,J.careers.length);
 for(const id of [...D.openings,26]){
   assert(C.commissions[id]&&J.careers[id]&&D.jobs[id].pay.length===4);
@@ -30,7 +30,7 @@ for(const mode of Object.keys(R.modes))for(let i=1;i<=10;i++){
 }
 function worker(id=0,n=1){
   const s=L.create(team(n)),p=L.player(s);
-  Object.assign(p,{age:26,pos:126,turns:14,joined:20,cash:10000,job:id,employed:true,hand:{house:1,car:1,social:1,career:1,growth:1,bonus:1}});
+  Object.assign(p,{age:26,pos:126,turns:14,joined:20,cash:10000,job:id,employed:true,hand:{house:1,car:1,social:1,career:1}});
   return s;
 }
 function task(s,...queue){
@@ -52,13 +52,12 @@ for(const id of Object.keys(R.cards)){
 }
 {
   const s=worker(),p=L.player(s);
-  step(s,'card','growth');step(s,'choose',0);
-  assert.deepEqual(p.skill,[3,0,0]);assert(p.used);ready(s);
-  step(s,'card','bonus');assert.equal(s.phase,'ready');assert.equal(p.hand.bonus,1);
+  assert.deepEqual(Object.keys(R.cards),['house','car','career','social']);
+  step(s,'card','growth');assert.equal(s.phase,'ready');
   step(s,'startSpin');assert.equal(s.phase,'rolling');step(s,'card','bonus');assert.equal(s.phase,'rolling');
   step(s,'brake',3);const n=s.value;step(s,'brake',9);assert.equal(s.value,n);
   step(s,'stop');step(s,'arrive');while(s.phase!=='ready')L.cpuStep(s);
-  assert(!p.used);step(s,'card','bonus');step(s,'choose',0);assert.equal(s.card.receipt[0][1],'＋300万円');
+  assert(!p.used);
 }
 for(const id of ['house','car']){
   const s=worker(),p=L.player(s),data=id==='car'?J.cars:D.homes,field=id==='car'?'car':'home';
@@ -175,7 +174,9 @@ for(const id of [...D.openings,26]){
 }
 {
   const s=worker(),p=L.player(s);
-  assert.equal(L.nextYear(p),28);task(s,'age28','ready');assert.equal(p.stage,1);
+  assert.equal(L.nextYear(p),28);task(s,'age28','ready');assert.equal(s.card.test.kind,'promotion');
+  roll(s,10);assert.equal(p.stage,0);assert.equal(L.nextYear(p),30);
+  task(s,'age30','ready');roll(s,1);assert.equal(p.stage,1);
   task(s,'salary');assert.equal(s.card.payroll.change,D.jobs[0].pay[1]);
   p.job=14;task(s,'age35');assert.equal(p.job,26);assert.equal(p.stage,0);
   task(s,'age65');assert(!L.working(p));assert(L.cardReason(p,'career'));
@@ -188,14 +189,14 @@ for(const gender of [0,1]){
   const s=worker(0,3),p=L.player(s);
   p.age=7;p.gender=gender;task(s,'meet','ready');
   assert(L.cardReason(p,'social'));const f=p.friends[0];
-  assert.equal(f.age,7);assert.equal(f.affinity,20);assert.notEqual(D.partners[f.id][4],gender);
-  p.age=28;task(s,'reunion','ready');assert.equal(f.affinity,35);ready(s);
+  assert.equal(f.age,7);assert.equal(f.affinity,L.affection(f.id,20));assert.notEqual(D.partners[f.id][4],gender);
+  p.age=28;task(s,'reunion','ready');const prior=L.affection(f.id,20)+L.affection(f.id,15);assert.equal(f.affinity,prior);ready(s);
   const person=()=>{step(s,'card','social');if(p.partner===-1)pick(s,e=>e.person===f.id)};
   person();pick(s,e=>e.plan!=null);step(s,'cancel');step(s,'cancel');step(s,'cancel');
   assert(!p.used&&s.phase==='ready');
   for(const n of [10,1]){
     person();pick(s,e=>e.plan!=null);pick(s,e=>e.place===3);
-    roll(s,n);assert.equal(p.cash,n===10?10000:9985);assert.equal(f.affinity,n===10?35:60);
+    roll(s,n);assert.equal(p.cash,n===10?10000:9985);assert.equal(f.affinity,n===10?prior:prior+L.affection(f.id,25));
     assert.deepEqual(clone(s).players[0].friends,p.friends);ready(s);
     assert(p.used&&p.hand.social===1);p.used=false;p.age++;
   }
@@ -217,9 +218,9 @@ for(const gender of [0,1]){
   ready(s);p.age++;p.used=false;
   person();pick(s,e=>e.birth);assert.equal(p.kids.length,1);step(s,'continue');roll(s,5);
   assert.equal(s.card.transfer.amount,25);assert.equal(totalCash(),old);
-  const now=p.cash;task(s,'age'+(p.kids[0]+6),'ready');while(s.phase==='report')step(s,'continue');assert.equal(now-p.cash,R.family.education);
+  const now=p.cash;task(s,'age'+(p.kids[0]+6),'ready');while(s.phase!=='ready')L.cpuStep(s);assert.equal(now-p.cash,R.family.education);
   p.age=p.kids[0]+25;task(s,'salary');
-  assert.equal(s.card.payroll.change,D.jobs[0].pay[p.stage]+p.children[0].wage);
+  assert.equal(s.card.payroll.change,D.jobs[0].pay[p.stage]+p.children[0].wage+D.partnerJobs[p.partner].wage);
   assert.equal(p.childEarnings,p.children[0].wage);
   assert(L.loveRate(p,{...f,affinity:100,dates:20},'confess')<10);
 }

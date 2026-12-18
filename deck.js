@@ -32,12 +32,12 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
     const bars=p.skill.map((value,i)=>{
       const g=C.level(value),next=C.nextLevel(value);
       const progress=next?Math.round(100*(value-C.levels[g])/(C.levels[g+1]-C.levels[g])):100;
-      return '<div><span>'+grade(value)+D.stats[i]+'</span><i><u style="width:'+progress+'%"></u></i><small>'+(next?'あと'+next+'で '+C.marks[g+1]:'最高ランク')+'</small></div>';
+      return '<div><span>'+grade(value)+D.stats[i]+'</span><i><u style="width:'+progress+'%"></u></i><small>'+(next?'次は '+C.marks[g+1]:'最高ランク')+'</small></div>';
     }).join('');
     const job=D.jobs[p.job],mate=D.partners[p.partner];
     const notes=['知力は進学・就活、体力は競技、魅力は交友に役立ちます。'];
     if(L.working(p))notes.push(job.name+'　'+L.payText(job,p.stage)+' ／ 収入日。'+L.nextPromotion(p)+(L.nextYear(p)?'　'+L.payText(job,p.stage+1):'')+'。');
-    if(mate)notes.push(mate[0]+'と'+L.relation(p,p.partner)+'・好感度 '+L.contact(p,p.partner).affinity+'　デート '+L.contact(p,p.partner).dates+'回');
+    if(mate)notes.push(mate[0]+'と'+L.relation(p,p.partner)+'　'+L.stars(p.partner)+'　デート '+L.contact(p,p.partner).dates+'回');
     return '<div class="abilities">'+bars+'</div>'+(notes.length?'<p class="abilityNote">'+notes.join('<br>')+'</p>':'');
   }
   function top(p){
@@ -72,17 +72,9 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
       detail='−'+fmt(e.cost)+' ／ '+(o.disabled?'あと'+fmt(e.cost-p.cash)+'必要':'残り'+fmt(p.cash-e.cost));
     }else if(e.contest){
       const t=e.contest;
-      detail=D.stats[t.stat]+C.grade(p.skill[t.stat])+' '+t.target*10+'％で＋'+fmt(t.prize+(p.car===2?220:0))+' ／ 敗退で'+D.stats[t.stat]+'＋1';
+      detail=D.stats[t.stat]+C.grade(p.skill[t.stat])+' '+t.target*10+'％で＋'+fmt(t.prize+(p.car===2?220:0))+' ／ 敗退で'+D.stats[t.stat]+'アップ';
     }else if(e.stat!=null&&!e.use){
-      const parts=[D.stats[e.stat]+'＋'+(e.plus??2)];
-      if(e.cash)parts.push(L.signed(e.cash));
-      if(e.item!=null)parts.push(D.items[e.item].name+'カード');
-      if(e.project)parts.push('後日 '+(e.project==='team'?'＋220万円':D.stats[e.stat]+'＋1'));
-      if(e.side!=null){
-        const [,,,stat,item,cash]=C.detours[e.side][e.branch],v=(cash||0)+(p.car===3?160:0);
-        parts.push('後日 '+D.stats[stat]+'＋1'+(item!=null?'・カード':'')+(v?'・'+L.signed(v):''));
-      }
-      detail=parts.join('　');
+      detail='';
     }
     if(e.lane!=null)tone=' lane lane'+e.lane;
     return btn('pick'+i,symbol(o,i,p)+'<span class="intentText"><b>'+esc(label)+'</b>'+(detail?'<small>'+color(detail)+'</small>':'')+small+'</span>'+(n<9&&!auto&&!o.disabled?'<kbd>'+(n+1)+'</kbd>':''),'choiceBtn'+tone,(o.disabled||auto?'disabled ':'')+(i===first?'data-first':''));
@@ -114,7 +106,7 @@ function makeDeck({icon,btn,esc,portrait,fmt,cardView}){
       const promos=Rules.promotionYears.map((yr,i)=>{
         if(!i&&j.id===12&&C.level(p.skill[1])>=3)yr-=3;
         if(p.age+yr>=(j.id===14?35:65))return '';
-        return '<span>'+yr+'年後　'+a[i]+'<b>'+L.payText(j,i+1)+'</b></span>';
+        return '<span>'+yr+'年後に挑戦　'+a[i]+'<b>'+L.payText(j,i+1)+'</b></span>';
       }).join('');
       return {title:j.name+'に応募する？',body:'<div class="jobPassport">'+symbol(o,0,p)+'<div><small>'+j.work+' ／ '+(j.fixed?'固定給':'変動給')+'</small><strong>'+payRange(p,j)+'</strong></div></div><div class="jobForecast"><b>'+(j.base===10?'条件なし':D.stats[j.stat]+' '+grade(p.skill[j.stat]))+'</b><span>採用 '+e.rate*10+'％</span><span>'+fallback+'</span></div><p>'+color(j.trait)+'</p><div class="promoTable">'+(promos||'この年齢からは昇進なし')+'</div>'+compare,go:e.rate===10?'この職業に決める':'応募する'};
     }

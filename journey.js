@@ -49,6 +49,7 @@ const Journey=(()=>{
     ['湖畔に別荘を建てる','朝起きて窓を開けると、湖の上に虹がかかっていた。','model','home','cabin'],
     ['島に夢の美術館を開く','旅の写真と仲間の作品が集まり、一生の夢がかなった。','camera','city','museum']
   ];
+  careers[27]=["センター","ソロ歌手","国民的スター","初めて真ん中で歌った日。客席が自分の色に染まった。","初のソロ曲が、島のラジオで一日中流れた。","デビューの地で凱旋ライブ。あの日の仲間も駆けつけた。"];
   return {careers,roads,cars,dreams};
 })();
 if(typeof module!=='undefined')module.exports=Journey;

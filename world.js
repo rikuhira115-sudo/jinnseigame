@@ -144,12 +144,12 @@ const World = (() => {
   // The same symbols and mandatory-stop rule are used by the dock, map and actual moves.
   function chip(x,z,k,start,age,kind){
     const id=branch==='summit'?L.cape[k]:start+k,t=kind||L.tile(id,age,branch);
-    const [,shape,col]=D.types[t]||['','flag',t==='goal'?'#de3460':'#1689bb'];
-    const big=L.mandatory(t),gold=t==='pay'||t==='cash',radius=big?.95:gold?.717:.605;
+    const [,shape,col]=t==='start'||t==='goal'?D.types[t]:D.spaces[L.space(t)];
+    const big=L.mandatory(t),gold=t==='pay',radius=big?.95:gold?.717:.605;
     const height=big?.36:gold?.285:.18;
     const [a,b]=proj(x,z,height),r=u*radius,ry=r*tilt;
     ctx.save();
-    const badge=['all','show','find','work','market','learn','home','gift'].includes(t);
+    const badge=t==='bad';
     const pad=(y,s,c)=>{
       ctx.fillStyle=c;ctx.beginPath();
       if(badge)ctx.roundRect(a-r*s,b+y-ry*s,2*r*s,2*ry*s,ry*.54*s);
@@ -182,9 +182,6 @@ const World = (() => {
       ctx.font='900 '+Math.round(r*.333)+'px Arial,sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='white';
       ctx.fillText(label,a,y+r*.023);
-    }else if(t==='all'){
-      plaque(a,b+ry*.82,r*.98,r*.39,'#b72640',null,r*.12);
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+r*.33+'px Arial';ctx.fillStyle='white';ctx.fillText('ALL',a,b+ry*.84);
     }
     ctx.restore();
   }
@@ -586,7 +583,7 @@ const World = (() => {
       if(!choose&&((side!=null&&v>L.forkAt(v)&&lane!==side)||(alt&&p.route&&(lane===3)!==(p.route==='summit')))){
         oval(...pt,.19,.66,.44,'#edffff88');continue;
       }
-      if(kind==='cash'||kind==='pay'||kind==='summit'||kind==='goal'){
+      if(kind==='pay'||kind==='summit'||kind==='goal'){
         const [X,Y]=proj(...pt,.28);
         for(const sign of [-1,1]){
           const scale=.12+.115*Math.sin(t*4+sign+v);
@@ -688,8 +685,8 @@ const World = (() => {
     for(const {pt:[x,z],v,lane} of A.tiles){
       if(v<408&&v%(p.stride||1))continue;
       const t=L.tileFor({...p,route:lane===3?'summit':''},v,L.ageAt(p,v),lane);
-      if(!L.mandatory(t)&&v!==0){ellipse(X(x),Y(z),2,2,'#fff');continue}
-      ellipse(X(x),Y(z),12,12,'#df3545');ellipse(X(x),Y(z),9,9,'#fff');ellipse(X(x),Y(z),6,6,'#ffb702');
+      if(!L.mandatory(t)&&v!==0){ellipse(X(x),Y(z),6,6,'#fff');ellipse(X(x),Y(z),4.9,4.9,D.spaces[L.space(t)][2]);continue}
+      ellipse(X(x),Y(z),12,12,'#df3545');ellipse(X(x),Y(z),9,9,'#fff');ellipse(X(x),Y(z),6,6,D.spaces[L.space(t)][2]);
     }
     function label(text,x,y,col,size){
       g.font='900 '+size+'px "Yu Gothic",sans-serif';

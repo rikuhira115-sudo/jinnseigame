@@ -19,6 +19,10 @@ const LifeData = (() => {
     all:['みんな','people','#e2a50b'],gift:['記念盾','cards','#9556c3'],summit:['逆転','trophy','#e54472'],
     detour:['寄り道','map','#168a83'],start:['スタート','flag','#fb8837'],goal:['ゴール','flag','#f07322']
   };
+  const spaces={
+    good:['いいイベント','star','#22aa68'],bad:['悪いイベント','alert','#df444d'],
+    heart:['恋愛','heart','#ee4a96'],pay:['給料日','coin','#198ae1']
+  };
   const items=[
     ['押し花','leaf'],['夏の貝殻','sun'],['星の砂','star'],['海の王冠','trophy'],
     ['自由帳','book'],['合唱祭','people'],['優勝メダル','coin'],['卒業写真','flag'],
@@ -30,6 +34,9 @@ const LifeData = (() => {
   const special=['社長の万年筆','風車の設計図','手書きポップ','市役所の時計','工房の刻印','島のブーケ','金の食パン','園児の似顔絵','消防車の模型','初版の原稿','光るマイク','動物の足形','三つ星の皿','音楽堂の模型','代表ユニフォーム','台本の一ページ','発見の記録','山頂の旗','銀のタクト','白衣の名札','月の石','監督のカチンコ','発明の特許証','親善バッジ','天文台の星図','企画の模型','遺跡のかけら','出演者パス','空の旅の切符','木陰の写真','ムギの首輪','雑貨屋の看板','世界一周の地図','別荘の鍵','夢の入場券'];
   special.forEach((name,i)=>items.push({id:32+i,name,icon:['case','star','bag','book','gem','leaf','bag','people','flag','book','star','heart','trophy','home','flag','star','book','flag','star','heart','gem','star','book','sun','star','case','gem','star','flag','people','heart','bag','map','home','trophy'][i],value:i<24?340:i<30?210:i===34?780:260}));
   ['お店のエプロン','動画の記念盾','コーチの笛'].forEach((name,i)=>items.push({id:67+i,name,icon:['bag','trophy','star'][i],value:340}));
+  const keepsakes=["押し花の額絵","真珠のブローチ","星砂のガラス細工","サンゴの王冠","画家のスケッチ帳","合唱祭のレコード","金メダル","卒業記念アルバム","創業者の名刺","秘伝のレシピ帳","アンティークの鍵","金の万年筆","銀のペンダント","限定記念切手","虹色の原石","家族の肖像画","探検家の航海日誌","古い海図","灯台の模型","星座の懐中時計","港の記念盾","銀の鉛筆","星空の写真パネル","初回上映の半券","復刻版の絵はがき","初公演のポスター","旅の写真集","職人の工具箱","手彫りの宝石箱","記念の銀の靴","絵日記の原画","発明の設計ノート"];
+  keepsakes.forEach((name,i)=>items[i].name=name);
+  items.push({id:70,name:'初ライブの記念衣装',icon:'mic',value:340});
   const homes = [['賃貸',0,0,0],['庭つきの平屋',1500,1420,45],['海の見える家',3900,3650,77],['丘の上の邸宅',8400,7800,133]];
   const partners = [
     ['アオイ','星が大好きな本屋さん',0,1],['マコト','島を走る配達員',1,3],['リオ','歌うカフェ店員',2,5],
@@ -37,6 +44,8 @@ const LifeData = (() => {
     ['スイ','写真好きの庭師',2,7],['カナ','星空ツアーの案内人',1,0],['ナオ','音楽好きな建築士',0,5],['コウ','犬好きの料理人',0,6],['ミナ','島の新聞記者',1,2],['ハルキ','劇場の照明係',2,3]
   ];
 
+  // Each row matches a partner. Wages are in 万円 per payday.
+  const partnerJobs=[[1,330],[1,350],[1,320],[3,750],[2,520],[2,540],[1,360],[2,510],[3,780],[2,560],[3,710],[3,730]].map(([stars,wage])=>({stars,wage}));
   const genders=['男性','女性'];
   partners.forEach((mate,i)=>mate.push([1,0,1,0,0,1,0,1,1,0,1,0][i]));
   const projects = [
@@ -50,6 +59,6 @@ const LifeData = (() => {
     ['空の大冒険','熱気球で海峡を渡る。風向きが変わった！','sea',1],
     ['町おこしフェス','手作りのテーマソングで観客の心を動かそう。','show',2]
   ];
-  return {openings,genders,colors,names,stats,jobs,regions,types,items,homes,partners,projects};
+  return {spaces,partnerJobs,openings,genders,colors,names,stats,jobs,regions,types,items,homes,partners,projects};
 })();
 if(typeof module!=='undefined') module.exports=LifeData;
